@@ -6,6 +6,7 @@ import com.cityfix.backend.requests.dto.CreateServiceRequestDto;
 import com.cityfix.backend.requests.dto.ServiceRequestResponseDto;
 import com.cityfix.backend.requests.dto.ServiceRequestSearchCriteria;
 import com.cityfix.backend.requests.dto.UpdateServiceRequestDto;
+import com.cityfix.backend.requests.dto.UpdateStatusRequestDto;
 
 public interface ServiceRequestService {
 
@@ -24,4 +25,8 @@ public interface ServiceRequestService {
     ServiceRequestResponseDto update(Long id, UpdateServiceRequestDto request, AuthenticatedUser currentUser);
 
     void delete(Long id, AuthenticatedUser currentUser);
+
+    ServiceRequestResponseDto assignToCurrentEmployee(Long id, AuthenticatedUser currentUser);
+
+    ServiceRequestResponseDto updateStatus(Long id, UpdateStatusRequestDto request, AuthenticatedUser currentUser);
 }

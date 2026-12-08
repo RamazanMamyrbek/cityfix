@@ -6,6 +6,7 @@ import com.cityfix.backend.requests.dto.CreateServiceRequestDto;
 import com.cityfix.backend.requests.dto.ServiceRequestResponseDto;
 import com.cityfix.backend.requests.dto.ServiceRequestSearchCriteria;
 import com.cityfix.backend.requests.dto.UpdateServiceRequestDto;
+import com.cityfix.backend.requests.dto.UpdateStatusRequestDto;
 import com.cityfix.backend.requests.service.ServiceRequestService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -18,6 +19,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -99,5 +101,31 @@ public class ServiceRequestController {
     ) {
         serviceRequestService.delete(id, currentUser);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/assign")
+    @Operation(summary = "Claim an unassigned NEW request (EMPLOYEE only, NEW -> ACCEPTED)")
+    @ApiResponse(responseCode = "200", description = "Request claimed and set to ACCEPTED")
+    @ApiResponse(responseCode = "403", description = "Only employees can claim requests")
+    @ApiResponse(responseCode = "409", description = "Request already claimed or optimistic lock conflict")
+    public ResponseEntity<ServiceRequestResponseDto> assign(
+            @PathVariable Long id,
+            @AuthenticationPrincipal AuthenticatedUser currentUser
+    ) {
+        return ResponseEntity.ok(serviceRequestService.assignToCurrentEmployee(id, currentUser));
+    }
+
+    @PatchMapping("/{id}/status")
+    @Operation(summary = "Update status of an assigned request (assigned EMPLOYEE only)")
+    @ApiResponse(responseCode = "200", description = "Status updated")
+    @ApiResponse(responseCode = "400", description = "Missing resolutionNote for REJECTED or invalid payload")
+    @ApiResponse(responseCode = "403", description = "Not the assigned employee")
+    @ApiResponse(responseCode = "409", description = "Invalid status transition or conflict")
+    public ResponseEntity<ServiceRequestResponseDto> updateStatus(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateStatusRequestDto request,
+            @AuthenticationPrincipal AuthenticatedUser currentUser
+    ) {
+        return ResponseEntity.ok(serviceRequestService.updateStatus(id, request, currentUser));
     }
 }

@@ -14,6 +14,8 @@ import com.cityfix.backend.requests.dto.CreateServiceRequestDto;
 import com.cityfix.backend.requests.dto.ServiceRequestResponseDto;
 import com.cityfix.backend.requests.dto.ServiceRequestSearchCriteria;
 import com.cityfix.backend.requests.dto.UpdateServiceRequestDto;
+import com.cityfix.backend.requests.dto.UpdateStatusRequestDto;
+import com.cityfix.backend.requests.entity.RequestStatus;
 import com.cityfix.backend.requests.entity.ServiceRequest;
 import com.cityfix.backend.requests.repository.ServiceRequestRepository;
 import com.cityfix.backend.requests.service.ServiceRequestService;
@@ -143,6 +145,62 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
         ServiceRequest entity = findRequestOrThrow(id);
         enforceOwnerCanModifyUnassignedNew(entity, currentUser);
         serviceRequestRepository.delete(entity);
+    }
+
+    @Override
+    @Transactional
+    public ServiceRequestResponseDto assignToCurrentEmployee(Long id, AuthenticatedUser currentUser) {
+        if (!currentUser.isEmployee()) {
+            throw new ForbiddenException("Only employees can claim service requests");
+        }
+        ServiceRequest entity = findRequestOrThrow(id);
+        if (!entity.isUnassignedNew()) {
+            throw new ConflictException("Service request is already assigned or no longer NEW");
+        }
+        User employee = userRepository.findById(currentUser.id())
+                .orElseThrow(() -> new ResourceNotFoundException("Authenticated employee not found"));
+
+        entity.setEmployee(employee);
+        entity.setStatus(RequestStatus.ACCEPTED);
+
+        ServiceRequest saved = serviceRequestRepository.saveAndFlush(entity);
+        return ServiceRequestResponseDto.from(saved, false);
+    }
+
+    @Override
+    @Transactional
+    public ServiceRequestResponseDto updateStatus(
+            Long id,
+            UpdateStatusRequestDto request,
+            AuthenticatedUser currentUser
+    ) {
+        if (!currentUser.isEmployee()) {
+            throw new ForbiddenException("Only employees can change service request status");
+        }
+        ServiceRequest entity = findRequestOrThrow(id);
+        if (entity.getEmployee() == null) {
+            throw new ConflictException("Service request must be claimed before changing status");
+        }
+        if (!entity.getEmployee().getId().equals(currentUser.id())) {
+            throw new ForbiddenException("Only the assigned employee can change this request status");
+        }
+        RequestStatus targetStatus = request.status();
+        if (!entity.getStatus().canTransitionTo(targetStatus)) {
+            throw new ConflictException(
+                    "Invalid status transition from " + entity.getStatus() + " to " + targetStatus);
+        }
+        if (targetStatus == RequestStatus.REJECTED) {
+            if (request.resolutionNote() == null || request.resolutionNote().isBlank()) {
+                throw new BadRequestException("Resolution note is required when rejecting a request");
+            }
+            entity.setResolutionNote(request.resolutionNote().trim());
+        } else if (request.resolutionNote() != null && !request.resolutionNote().isBlank()) {
+            entity.setResolutionNote(request.resolutionNote().trim());
+        }
+
+        entity.setStatus(targetStatus);
+        ServiceRequest saved = serviceRequestRepository.saveAndFlush(entity);
+        return ServiceRequestResponseDto.from(saved, false);
     }
 
     private ServiceRequest findRequestOrThrow(Long id) {
