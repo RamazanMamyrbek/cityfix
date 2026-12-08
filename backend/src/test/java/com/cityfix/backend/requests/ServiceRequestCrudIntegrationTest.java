@@ -5,7 +5,6 @@ import com.cityfix.backend.catalogs.entity.Category;
 import com.cityfix.backend.catalogs.entity.District;
 import com.cityfix.backend.catalogs.repository.CategoryRepository;
 import com.cityfix.backend.catalogs.repository.DistrictRepository;
-import com.cityfix.backend.requests.repository.ServiceRequestRepository;
 import com.cityfix.backend.support.AbstractIntegrationTest;
 import com.cityfix.backend.users.entity.Role;
 import com.cityfix.backend.users.entity.User;
@@ -33,9 +32,6 @@ class ServiceRequestCrudIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
-
-    @Autowired
-    private ServiceRequestRepository serviceRequestRepository;
 
     @Autowired
     private UserRepository userRepository;
@@ -66,9 +62,6 @@ class ServiceRequestCrudIntegrationTest extends AbstractIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        serviceRequestRepository.deleteAll();
-        userRepository.deleteAll();
-
         citizenOne = userRepository.save(new User(
                 "Citizen One", "citizen1@cityfix.local", passwordEncoder.encode("Pass12345!"), Role.CITIZEN));
         citizenTwo = userRepository.save(new User(

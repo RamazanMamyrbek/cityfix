@@ -1,6 +1,9 @@
 package com.cityfix.backend.support;
 
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -14,6 +17,9 @@ public abstract class AbstractIntegrationTest {
             Boolean.parseBoolean(System.getProperty("cityfix.test.useExternalPostgres", "false"));
 
     private static final PostgreSQLContainer<?> POSTGRES = createContainer();
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     private static PostgreSQLContainer<?> createContainer() {
         if (USE_EXTERNAL_POSTGRES) {
@@ -34,5 +40,12 @@ public abstract class AbstractIntegrationTest {
             registry.add("spring.datasource.username", POSTGRES::getUsername);
             registry.add("spring.datasource.password", POSTGRES::getPassword);
         }
+    }
+
+    @BeforeEach
+    void cleanDatabase() {
+        jdbcTemplate.execute(
+                "TRUNCATE TABLE attachments, request_status_history, service_requests, users "
+                        + "RESTART IDENTITY CASCADE");
     }
 }

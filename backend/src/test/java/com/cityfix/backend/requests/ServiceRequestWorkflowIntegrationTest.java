@@ -69,9 +69,6 @@ class ServiceRequestWorkflowIntegrationTest extends AbstractIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        serviceRequestRepository.deleteAll();
-        userRepository.deleteAll();
-
         citizen = userRepository.save(new User(
                 "Citizen", "citizen@cityfix.local", passwordEncoder.encode("Pass12345!"), Role.CITIZEN));
         employeeOne = userRepository.save(new User(

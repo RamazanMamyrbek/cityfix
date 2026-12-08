@@ -81,10 +81,6 @@ class AttachmentIntegrationTest extends AbstractIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        attachmentRepository.deleteAll();
-        serviceRequestRepository.deleteAll();
-        userRepository.deleteAll();
-
         owner = userRepository.save(new User(
                 "Owner", "owner@cityfix.local", passwordEncoder.encode("Pass12345!"), Role.CITIZEN));
         otherCitizen = userRepository.save(new User(
