@@ -23,6 +23,19 @@ spring:
 server:
   port: ${SERVER_PORT:8080}
 
+cityfix:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:}
+      expiration-seconds: ${JWT_EXPIRATION_SECONDS:3600}
+    cors:
+      allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
+  demo:
+    seed-enabled: ${DEMO_SEED_ENABLED:false}
+    citizen-password: ${DEMO_CITIZEN_PASSWORD:}
+    employee-password: ${DEMO_EMPLOYEE_PASSWORD:}
+    employee2-password: ${DEMO_EMPLOYEE2_PASSWORD:}
+
 management:
   endpoints:
     web:

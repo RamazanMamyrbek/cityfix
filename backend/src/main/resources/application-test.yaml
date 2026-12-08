@@ -7,6 +7,14 @@ spring:
     locations: classpath:db/migration
     fail-on-missing-locations: false
 
+cityfix:
+  security:
+    jwt:
+      secret: test-only-cityfix-jwt-signing-key-minimum-32-bytes-long
+      expiration-seconds: 3600
+    cors:
+      allowed-origins: http://localhost:5173
+
 management:
   endpoint:
     health:
