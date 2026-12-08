@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ApiError, apiClient } from '../api/client';
 import { AlertMessage } from '../components/AlertMessage';
 import { StatusBadge } from '../components/StatusBadge';
@@ -22,13 +22,19 @@ export function RequestDetailPage() {
   const requestId = Number(id);
   const { token, user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const initialUploadWarning = (location.state as { uploadWarning?: string } | null)?.uploadWarning ?? null;
 
   const [item, setItem] = useState<ServiceRequestItem | null>(null);
   const [categories, setCategories] = useState<CatalogItem[]>([]);
   const [districts, setDistricts] = useState<CatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [warning, setWarning] = useState<string | null>(initialUploadWarning);
   const [success, setSuccess] = useState<string | null>(null);
+  const [attachmentUrl, setAttachmentUrl] = useState<string | null>(null);
+  const [attachmentLoading, setAttachmentLoading] = useState(false);
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
 
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState('');
@@ -74,6 +80,61 @@ export function RequestDetailPage() {
   useEffect(() => {
     void loadDetail();
   }, [loadDetail]);
+
+  useEffect(() => {
+    if (!token || !item || !item.hasAttachment) {
+      setAttachmentUrl(null);
+      return;
+    }
+    let cancelled = false;
+    let createdUrl: string | null = null;
+    setAttachmentLoading(true);
+    apiClient
+      .fetchAttachmentBlob(token, item.id)
+      .then((blob) => {
+        if (!cancelled) {
+          createdUrl = URL.createObjectURL(blob);
+          setAttachmentUrl(createdUrl);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setWarning('Не удалось загрузить прикреплённое фото.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setAttachmentLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+      if (createdUrl) {
+        URL.revokeObjectURL(createdUrl);
+      }
+    };
+  }, [token, item]);
+
+  const handleUploadAttachment = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!token || !item || !uploadFile) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setWarning(null);
+    setSuccess(null);
+    try {
+      await apiClient.uploadAttachment(token, item.id, uploadFile);
+      setUploadFile(null);
+      setItem({ ...item, hasAttachment: true });
+      setSuccess('Фотография прикреплена к обращению.');
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Не удалось загрузить фотографию.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const canCitizenModify = Boolean(
     item &&
@@ -221,6 +282,7 @@ export function RequestDetailPage() {
       </div>
 
       {error && <AlertMessage variant="error" message={error} />}
+      {warning && <AlertMessage variant="warning" message={warning} />}
       {success && <AlertMessage variant="success" message={success} />}
 
       {!editing ? (
@@ -263,6 +325,36 @@ export function RequestDetailPage() {
               </div>
             )}
           </dl>
+
+          {item.hasAttachment && (
+            <div className="attachment-preview">
+              <h2>Прикреплённая фотография</h2>
+              {attachmentLoading && <p>Загрузка изображения...</p>}
+              {!attachmentLoading && attachmentUrl && (
+                <img src={attachmentUrl} alt={`Фото к обращению #${item.id}`} loading="lazy" />
+              )}
+            </div>
+          )}
+
+          {canCitizenModify && !item.hasAttachment && (
+            <form onSubmit={handleUploadAttachment} className="attachment-preview">
+              <h2>Прикрепить фотографию</h2>
+              <div className="form-field">
+                <label htmlFor="detail-photo">Файл JPEG или PNG (до 5 МБ)</label>
+                <input
+                  id="detail-photo"
+                  name="photo"
+                  type="file"
+                  accept="image/jpeg,image/png"
+                  required
+                  onChange={(e) => setUploadFile(e.target.files?.[0] ?? null)}
+                />
+              </div>
+              <button type="submit" className="btn btn--secondary" disabled={busy || !uploadFile}>
+                {busy ? 'Загрузка...' : 'Загрузить фото'}
+              </button>
+            </form>
+          )}
 
           {canCitizenModify && (
             <div className="action-row">

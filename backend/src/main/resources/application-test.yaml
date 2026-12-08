@@ -8,6 +8,8 @@ spring:
     fail-on-missing-locations: false
 
 cityfix:
+  attachments:
+    storage-dir: ${java.io.tmpdir}/cityfix-test-uploads
   security:
     jwt:
       secret: test-only-cityfix-jwt-signing-key-minimum-32-bytes-long

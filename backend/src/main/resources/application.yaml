@@ -19,11 +19,17 @@ spring:
     fail-on-missing-locations: false
   jackson:
     time-zone: UTC
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
 
 server:
   port: ${SERVER_PORT:8080}
 
 cityfix:
+  attachments:
+    storage-dir: ${ATTACHMENTS_DIR:./uploads}
   security:
     jwt:
       secret: ${JWT_SECRET:}

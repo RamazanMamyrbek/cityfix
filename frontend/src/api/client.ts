@@ -199,4 +199,33 @@ export const apiClient = {
       token,
     );
   },
+
+  uploadAttachment(token: string, id: number, file: File) {
+    const formData = new FormData();
+    formData.append('file', file);
+    return apiFetch<{ id: number; requestId: number; originalName: string; mimeType: string; sizeBytes: number }>(
+      `/api/requests/${id}/attachment`,
+      {
+        method: 'POST',
+        body: formData,
+      },
+      token,
+    );
+  },
+
+  async fetchAttachmentBlob(token: string, id: number): Promise<Blob> {
+    const response = await fetch(`${API_BASE_URL}/api/requests/${id}/attachment`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    if (response.status === 401 && unauthorizedHandler) {
+      unauthorizedHandler();
+    }
+    if (!response.ok) {
+      throw await parseError(response);
+    }
+    return response.blob();
+  },
 };

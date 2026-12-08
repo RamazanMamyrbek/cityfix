@@ -1,5 +1,8 @@
 package com.cityfix.backend.requests.service.impl;
 
+import com.cityfix.backend.attachments.entity.Attachment;
+import com.cityfix.backend.attachments.repository.AttachmentRepository;
+import com.cityfix.backend.attachments.storage.LocalAttachmentStorage;
 import com.cityfix.backend.auth.security.AuthenticatedUser;
 import com.cityfix.backend.catalogs.entity.Category;
 import com.cityfix.backend.catalogs.entity.District;
@@ -22,7 +25,10 @@ import com.cityfix.backend.requests.service.ServiceRequestService;
 import com.cityfix.backend.requests.spec.builder.ServiceRequestSpecificationBuilder;
 import com.cityfix.backend.users.entity.User;
 import com.cityfix.backend.users.repository.UserRepository;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -31,6 +37,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Service
 @Transactional(readOnly = true)
@@ -49,17 +57,23 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
     private final UserRepository userRepository;
     private final CategoryRepository categoryRepository;
     private final DistrictRepository districtRepository;
+    private final AttachmentRepository attachmentRepository;
+    private final LocalAttachmentStorage attachmentStorage;
 
     public ServiceRequestServiceImpl(
             ServiceRequestRepository serviceRequestRepository,
             UserRepository userRepository,
             CategoryRepository categoryRepository,
-            DistrictRepository districtRepository
+            DistrictRepository districtRepository,
+            AttachmentRepository attachmentRepository,
+            LocalAttachmentStorage attachmentStorage
     ) {
         this.serviceRequestRepository = serviceRequestRepository;
         this.userRepository = userRepository;
         this.categoryRepository = categoryRepository;
         this.districtRepository = districtRepository;
+        this.attachmentRepository = attachmentRepository;
+        this.attachmentStorage = attachmentStorage;
     }
 
     @Override
@@ -107,16 +121,21 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
         }
 
         Specification<ServiceRequest> spec = builder.build();
-        Page<ServiceRequestResponseDto> result = serviceRequestRepository.findAll(spec, pageable)
-                .map(request -> ServiceRequestResponseDto.from(request, false));
-        return PageResponseDto.from(result);
+        Page<ServiceRequest> pageResult = serviceRequestRepository.findAll(spec, pageable);
+        List<Long> ids = pageResult.getContent().stream().map(ServiceRequest::getId).toList();
+        Set<Long> idsWithAttachments = ids.isEmpty()
+                ? Collections.emptySet()
+                : attachmentRepository.findRequestIdsWithAttachments(ids);
+        Page<ServiceRequestResponseDto> mapped = pageResult
+                .map(request -> ServiceRequestResponseDto.from(request, idsWithAttachments.contains(request.getId())));
+        return PageResponseDto.from(mapped);
     }
 
     @Override
     public ServiceRequestResponseDto getById(Long id, AuthenticatedUser currentUser) {
         ServiceRequest entity = findRequestOrThrow(id);
         enforceReadAccess(entity, currentUser);
-        return ServiceRequestResponseDto.from(entity, false);
+        return ServiceRequestResponseDto.from(entity, attachmentRepository.existsByRequestId(entity.getId()));
     }
 
     @Override
@@ -136,7 +155,7 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
         entity.setDistrict(findDistrictOrThrow(request.districtId()));
 
         ServiceRequest saved = serviceRequestRepository.saveAndFlush(entity);
-        return ServiceRequestResponseDto.from(saved, false);
+        return ServiceRequestResponseDto.from(saved, attachmentRepository.existsByRequestId(saved.getId()));
     }
 
     @Override
@@ -144,7 +163,12 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
     public void delete(Long id, AuthenticatedUser currentUser) {
         ServiceRequest entity = findRequestOrThrow(id);
         enforceOwnerCanModifyUnassignedNew(entity, currentUser);
+        Optional<Attachment> existingAttachment = attachmentRepository.findByRequestId(entity.getId());
+        existingAttachment.ifPresent(attachmentRepository::delete);
         serviceRequestRepository.delete(entity);
+        serviceRequestRepository.flush();
+
+        existingAttachment.ifPresent(att -> deleteFileAfterCommit(att.getStorageKey()));
     }
 
     @Override
@@ -164,7 +188,7 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
         entity.setStatus(RequestStatus.ACCEPTED);
 
         ServiceRequest saved = serviceRequestRepository.saveAndFlush(entity);
-        return ServiceRequestResponseDto.from(saved, false);
+        return ServiceRequestResponseDto.from(saved, attachmentRepository.existsByRequestId(saved.getId()));
     }
 
     @Override
@@ -200,7 +224,20 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
 
         entity.setStatus(targetStatus);
         ServiceRequest saved = serviceRequestRepository.saveAndFlush(entity);
-        return ServiceRequestResponseDto.from(saved, false);
+        return ServiceRequestResponseDto.from(saved, attachmentRepository.existsByRequestId(saved.getId()));
+    }
+
+    private void deleteFileAfterCommit(String storageKey) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    attachmentStorage.deleteQuietly(storageKey);
+                }
+            });
+        } else {
+            attachmentStorage.deleteQuietly(storageKey);
+        }
     }
 
     private ServiceRequest findRequestOrThrow(Long id) {

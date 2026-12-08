@@ -19,6 +19,7 @@ export function NewRequestPage() {
   const [address, setAddress] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [districtId, setDistrictId] = useState('');
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
 
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -94,6 +95,25 @@ export function NewRequestPage() {
         categoryId: Number(categoryId),
         districtId: Number(districtId),
       });
+
+      if (photoFile) {
+        try {
+          await apiClient.uploadAttachment(token, created.id, photoFile);
+        } catch (uploadErr) {
+          const uploadMsg =
+            uploadErr instanceof ApiError
+              ? uploadErr.message
+              : 'Не удалось загрузить фотографию.';
+          navigate(`/requests/${created.id}`, {
+            replace: true,
+            state: {
+              uploadWarning: `Обращение #${created.id} создано, но фото не загрузилось: ${uploadMsg} Вы можете загрузить его повторно ниже.`,
+            },
+          });
+          return;
+        }
+      }
+
       navigate(`/requests/${created.id}`, { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
@@ -255,6 +275,21 @@ export function NewRequestPage() {
                 {fieldErrors.districtId}
               </span>
             )}
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="req-photo">Фотография (необязательно)</label>
+            <input
+              id="req-photo"
+              name="photo"
+              type="file"
+              accept="image/jpeg,image/png"
+              onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)}
+              aria-describedby="req-photo-hint"
+            />
+            <span id="req-photo-hint" className="field-hint">
+              Один файл JPEG или PNG, размер до 5 МБ.
+            </span>
           </div>
 
           <div className="action-row">
