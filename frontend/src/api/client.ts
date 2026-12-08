@@ -1,0 +1,202 @@
+import type {
+  ApiErrorBody,
+  CatalogItem,
+  LoginResponse,
+  PageResponse,
+  RequestListParams,
+  RequestStatus,
+  ServiceRequestItem,
+  UserProfile,
+} from '../types/api';
+
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly fieldErrors: Record<string, string>;
+
+  constructor(status: number, message: string, fieldErrors: Record<string, string> = {}) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.fieldErrors = fieldErrors;
+  }
+}
+
+let unauthorizedHandler: (() => void) | null = null;
+
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  unauthorizedHandler = handler;
+}
+
+async function parseError(response: Response): Promise<ApiError> {
+  try {
+    const body = (await response.json()) as Partial<ApiErrorBody>;
+    return new ApiError(
+      body.status ?? response.status,
+      body.message ?? `Ошибка запроса (${response.status})`,
+      body.fieldErrors ?? {},
+    );
+  } catch {
+    return new ApiError(response.status, `Ошибка запроса (${response.status})`);
+  }
+}
+
+async function apiFetch<T>(
+  path: string,
+  options: RequestInit = {},
+  token?: string | null,
+): Promise<T> {
+  const headers = new Headers(options.headers);
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+  if (!(options.body instanceof FormData) && options.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    headers,
+  });
+
+  if (response.status === 401 && token && unauthorizedHandler) {
+    unauthorizedHandler();
+  }
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  return (await response.json()) as T;
+}
+
+export const apiClient = {
+  register(payload: { name: string; email: string; password: string }) {
+    return apiFetch<UserProfile>('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  login(payload: { email: string; password: string }) {
+    return apiFetch<LoginResponse>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getMe(token: string) {
+    return apiFetch<UserProfile>('/api/me', { method: 'GET' }, token);
+  },
+
+  getCategories(token: string) {
+    return apiFetch<CatalogItem[]>('/api/categories', { method: 'GET' }, token);
+  },
+
+  getDistricts(token: string) {
+    return apiFetch<CatalogItem[]>('/api/districts', { method: 'GET' }, token);
+  },
+
+  listRequests(token: string, params: RequestListParams) {
+    const query = new URLSearchParams();
+    query.set('page', String(params.page ?? 0));
+    query.set('size', String(params.size ?? 10));
+    if (params.sort) {
+      query.set('sort', params.sort);
+    }
+    if (params.status) {
+      query.set('status', params.status);
+    }
+    if (params.districtId) {
+      query.set('districtId', String(params.districtId));
+    }
+    if (params.categoryId) {
+      query.set('categoryId', String(params.categoryId));
+    }
+    if (params.search && params.search.trim()) {
+      query.set('search', params.search.trim());
+    }
+    return apiFetch<PageResponse<ServiceRequestItem>>(
+      `/api/requests?${query.toString()}`,
+      { method: 'GET' },
+      token,
+    );
+  },
+
+  getRequest(token: string, id: number) {
+    return apiFetch<ServiceRequestItem>(`/api/requests/${id}`, { method: 'GET' }, token);
+  },
+
+  createRequest(
+    token: string,
+    payload: {
+      title: string;
+      description: string;
+      address: string;
+      categoryId: number;
+      districtId: number;
+    },
+  ) {
+    return apiFetch<ServiceRequestItem>(
+      '/api/requests',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      token,
+    );
+  },
+
+  updateRequest(
+    token: string,
+    id: number,
+    payload: {
+      title: string;
+      description: string;
+      address: string;
+      categoryId: number;
+      districtId: number;
+    },
+  ) {
+    return apiFetch<ServiceRequestItem>(
+      `/api/requests/${id}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      },
+      token,
+    );
+  },
+
+  deleteRequest(token: string, id: number) {
+    return apiFetch<void>(`/api/requests/${id}`, { method: 'DELETE' }, token);
+  },
+
+  assignRequest(token: string, id: number) {
+    return apiFetch<ServiceRequestItem>(
+      `/api/requests/${id}/assign`,
+      { method: 'POST' },
+      token,
+    );
+  },
+
+  updateRequestStatus(
+    token: string,
+    id: number,
+    payload: { status: RequestStatus; resolutionNote?: string },
+  ) {
+    return apiFetch<ServiceRequestItem>(
+      `/api/requests/${id}/status`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      },
+      token,
+    );
+  },
+};
