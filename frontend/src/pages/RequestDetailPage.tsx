@@ -3,9 +3,16 @@ import type { FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ApiError, apiClient } from '../api/client';
 import { AlertMessage } from '../components/AlertMessage';
+import { PriorityBadge } from '../components/PriorityBadge';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAuth } from '../context/AuthContext';
-import type { CatalogItem, RequestStatus, ServiceRequestItem } from '../types/api';
+import type {
+  CatalogItem,
+  RequestPriority,
+  RequestStatus,
+  ServiceRequestItem,
+  StatusHistoryItem,
+} from '../types/api';
 
 function getAllowedNextStatuses(status: RequestStatus): RequestStatus[] {
   if (status === 'ACCEPTED') {
@@ -17,6 +24,14 @@ function getAllowedNextStatuses(status: RequestStatus): RequestStatus[] {
   return [];
 }
 
+const HISTORY_STEP_TITLES: Record<RequestStatus, string> = {
+  NEW: 'Заявка создана',
+  ACCEPTED: 'Принята сотрудником',
+  IN_PROGRESS: 'В работе',
+  RESOLVED: 'Решена',
+  REJECTED: 'Отклонена',
+};
+
 export function RequestDetailPage() {
   const { id } = useParams<{ id: string }>();
   const requestId = Number(id);
@@ -26,6 +41,7 @@ export function RequestDetailPage() {
   const initialUploadWarning = (location.state as { uploadWarning?: string } | null)?.uploadWarning ?? null;
 
   const [item, setItem] = useState<ServiceRequestItem | null>(null);
+  const [history, setHistory] = useState<StatusHistoryItem[]>([]);
   const [categories, setCategories] = useState<CatalogItem[]>([]);
   const [districts, setDistricts] = useState<CatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,6 +62,19 @@ export function RequestDetailPage() {
 
   const [nextStatus, setNextStatus] = useState<RequestStatus | ''>('');
   const [resolutionNote, setResolutionNote] = useState('');
+  const [selectedPriority, setSelectedPriority] = useState<RequestPriority>('MEDIUM');
+
+  const loadHistory = useCallback(async () => {
+    if (!token || Number.isNaN(requestId)) {
+      return;
+    }
+    try {
+      const entries = await apiClient.getRequestHistory(token, requestId);
+      setHistory(entries);
+    } catch {
+      // Handled by main detail load if unauthorized/missing.
+    }
+  }, [token, requestId]);
 
   const loadDetail = useCallback(async () => {
     if (!token || Number.isNaN(requestId)) {
@@ -54,12 +83,14 @@ export function RequestDetailPage() {
     setLoading(true);
     setError(null);
     try {
-      const [detail, cats, dists] = await Promise.all([
+      const [detail, historyEntries, cats, dists] = await Promise.all([
         apiClient.getRequest(token, requestId),
+        apiClient.getRequestHistory(token, requestId),
         apiClient.getCategories(token),
         apiClient.getDistricts(token),
       ]);
       setItem(detail);
+      setHistory(historyEntries);
       setCategories(cats);
       setDistricts(dists);
       setTitle(detail.title);
@@ -67,6 +98,7 @@ export function RequestDetailPage() {
       setAddress(detail.address);
       setCategoryId(String(detail.categoryId));
       setDistrictId(String(detail.districtId));
+      setSelectedPriority(detail.priority);
       const allowed = getAllowedNextStatuses(detail.status);
       setNextStatus(allowed[0] ?? '');
       setResolutionNote(detail.resolutionNote ?? '');
@@ -155,6 +187,13 @@ export function RequestDetailPage() {
       getAllowedNextStatuses(item.status).length > 0,
   );
 
+  const canEmployeeChangePriority = Boolean(
+    item &&
+      user?.role === 'EMPLOYEE' &&
+      item.status !== 'RESOLVED' &&
+      item.status !== 'REJECTED',
+  );
+
   const handleSaveEdit = async (event: FormEvent) => {
     event.preventDefault();
     if (!token || !item) {
@@ -207,6 +246,7 @@ export function RequestDetailPage() {
       const updated = await apiClient.assignRequest(token, item.id);
       setItem(updated);
       setNextStatus(getAllowedNextStatuses(updated.status)[0] ?? '');
+      await loadHistory();
       setSuccess('Заявка принята в работу.');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Не удалось взять заявку.');
@@ -234,9 +274,29 @@ export function RequestDetailPage() {
       });
       setItem(updated);
       setNextStatus(getAllowedNextStatuses(updated.status)[0] ?? '');
+      await loadHistory();
       setSuccess('Статус обращения обновлён.');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Не удалось обновить статус.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handlePriorityUpdate = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!token || !item) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const updated = await apiClient.updateRequestPriority(token, item.id, selectedPriority);
+      setItem(updated);
+      setSuccess('Приоритет заявки обновлён.');
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Не удалось обновить приоритет.');
     } finally {
       setBusy(false);
     }
@@ -272,8 +332,9 @@ export function RequestDetailPage() {
           <h1 id="request-detail-heading">
             Обращение #{item.id}: {item.title}
           </h1>
-          <div style={{ marginTop: '0.4rem' }}>
+          <div className="badge-row">
             <StatusBadge status={item.status} />
+            <PriorityBadge priority={item.priority} />
           </div>
         </div>
         <Link to={backPath} className="btn btn--secondary btn--small">
@@ -301,6 +362,12 @@ export function RequestDetailPage() {
             <div>
               <dt>Район</dt>
               <dd>{item.districtName}</dd>
+            </div>
+            <div>
+              <dt>Приоритет</dt>
+              <dd>
+                <PriorityBadge priority={item.priority} />
+              </dd>
             </div>
             <div>
               <dt>Заявитель</dt>
@@ -367,6 +434,35 @@ export function RequestDetailPage() {
             </div>
           )}
 
+          {canEmployeeChangePriority && (
+            <form onSubmit={handlePriorityUpdate} className="inline-control-section">
+              <h2>Приоритет заявки</h2>
+              <div className="inline-control-row">
+                <div className="form-field">
+                  <label htmlFor="priority-select">Уровень срочности</label>
+                  <select
+                    id="priority-select"
+                    name="priority"
+                    value={selectedPriority}
+                    onChange={(e) => setSelectedPriority(e.target.value as RequestPriority)}
+                  >
+                    <option value="LOW">Низкий (LOW)</option>
+                    <option value="MEDIUM">Средний (MEDIUM)</option>
+                    <option value="HIGH">Высокий (HIGH)</option>
+                    <option value="CRITICAL">Критический (CRITICAL)</option>
+                  </select>
+                </div>
+                <button
+                  type="submit"
+                  className="btn btn--secondary"
+                  disabled={busy || selectedPriority === item.priority}
+                >
+                  Сохранить приоритет
+                </button>
+              </div>
+            </form>
+          )}
+
           {canEmployeeClaim && (
             <div className="action-row">
               <button type="button" className="btn btn--primary" onClick={handleClaim} disabled={busy}>
@@ -376,7 +472,7 @@ export function RequestDetailPage() {
           )}
 
           {canEmployeeUpdateStatus && (
-            <form onSubmit={handleStatusUpdate} style={{ marginTop: '1.5rem' }}>
+            <form onSubmit={handleStatusUpdate} className="inline-control-section">
               <h2>Изменить статус</h2>
               <div className="form-field">
                 <label htmlFor="status-select">Следующий статус</label>
@@ -413,6 +509,34 @@ export function RequestDetailPage() {
               </button>
             </form>
           )}
+
+          <section className="history-section" aria-labelledby="history-heading">
+            <h2 id="history-heading">История изменения статусов</h2>
+            {history.length === 0 ? (
+              <p className="field-hint">Записей истории пока нет.</p>
+            ) : (
+              <ol className="timeline">
+                {history.map((entry, idx) => (
+                  <li key={entry.id} className="timeline-item">
+                    <span className="timeline-marker" aria-hidden="true">
+                      {idx + 1}
+                    </span>
+                    <div className="timeline-body">
+                      <div className="timeline-header">
+                        <strong>{HISTORY_STEP_TITLES[entry.newStatus]}</strong>
+                        <StatusBadge status={entry.newStatus} />
+                      </div>
+                      <div className="timeline-meta">
+                        {new Date(entry.createdAt).toLocaleString('ru-RU')} · {entry.changedBy.name} (
+                        {entry.changedByRole === 'EMPLOYEE' ? 'Муниципальная служба' : 'Житель'})
+                      </div>
+                      {entry.comment && <p className="timeline-comment">{entry.comment}</p>}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
         </>
       ) : (
         <form onSubmit={handleSaveEdit}>

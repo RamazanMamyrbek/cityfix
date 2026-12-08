@@ -1,5 +1,6 @@
 package com.cityfix.backend.requests.dto;
 
+import com.cityfix.backend.requests.entity.RequestPriority;
 import com.cityfix.backend.requests.entity.RequestStatus;
 import com.cityfix.backend.requests.entity.ServiceRequest;
 import com.cityfix.backend.users.dto.UserSummaryDto;
@@ -15,6 +16,7 @@ public record ServiceRequestResponseDto(
         Long districtId,
         String districtName,
         RequestStatus status,
+        RequestPriority priority,
         UserSummaryDto citizen,
         UserSummaryDto employee,
         boolean hasAttachment,
@@ -34,6 +36,7 @@ public record ServiceRequestResponseDto(
                 request.getDistrict().getId(),
                 request.getDistrict().getName(),
                 request.getStatus(),
+                request.getPriority(),
                 UserSummaryDto.from(request.getCitizen()),
                 UserSummaryDto.from(request.getEmployee()),
                 hasAttachment,

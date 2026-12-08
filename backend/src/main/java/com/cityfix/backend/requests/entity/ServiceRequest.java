@@ -41,6 +41,13 @@ public class ServiceRequest {
     @Column(name = "status", nullable = false, length = 20)
     private RequestStatus status;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "priority", nullable = false, length = 20)
+    private RequestPriority priority;
+
+    @Column(name = "priority_rank", nullable = false)
+    private int priorityRank;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "citizen_id", nullable = false)
     private User citizen;
@@ -85,6 +92,8 @@ public class ServiceRequest {
         this.description = description;
         this.address = address;
         this.status = RequestStatus.NEW;
+        this.priority = RequestPriority.MEDIUM;
+        this.priorityRank = RequestPriority.MEDIUM.getRank();
         this.citizen = citizen;
         this.category = category;
         this.district = district;
@@ -140,6 +149,19 @@ public class ServiceRequest {
 
     public void setStatus(RequestStatus status) {
         this.status = status;
+    }
+
+    public RequestPriority getPriority() {
+        return priority;
+    }
+
+    public void setPriority(RequestPriority priority) {
+        this.priority = priority;
+        this.priorityRank = priority.getRank();
+    }
+
+    public int getPriorityRank() {
+        return priorityRank;
     }
 
     public User getCitizen() {

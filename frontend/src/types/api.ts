@@ -2,6 +2,8 @@ export type Role = 'CITIZEN' | 'EMPLOYEE';
 
 export type RequestStatus = 'NEW' | 'ACCEPTED' | 'IN_PROGRESS' | 'RESOLVED' | 'REJECTED';
 
+export type RequestPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+
 export interface UserProfile {
   id: number;
   name: string;
@@ -38,12 +40,41 @@ export interface ServiceRequestItem {
   districtId: number;
   districtName: string;
   status: RequestStatus;
+  priority: RequestPriority;
   citizen: UserSummary;
   employee: UserSummary | null;
   hasAttachment: boolean;
   resolutionNote: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface StatusHistoryItem {
+  id: number;
+  requestId: number;
+  oldStatus: RequestStatus | null;
+  newStatus: RequestStatus;
+  changedBy: UserSummary;
+  changedByRole: Role;
+  comment: string | null;
+  createdAt: string;
+}
+
+export interface CategoryStat {
+  categoryId: number;
+  categoryName: string;
+  count: number;
+}
+
+export interface StaffDashboardStats {
+  totalRequests: number;
+  newCount: number;
+  inProcessingCount: number;
+  acceptedCount: number;
+  inProgressCount: number;
+  resolvedCount: number;
+  rejectedCount: number;
+  byCategory: CategoryStat[];
 }
 
 export interface PageResponse<T> {
@@ -65,6 +96,7 @@ export interface RequestListParams {
   size?: number;
   sort?: string;
   status?: RequestStatus | '';
+  priority?: RequestPriority | '';
   districtId?: number | '';
   categoryId?: number | '';
   search?: string;

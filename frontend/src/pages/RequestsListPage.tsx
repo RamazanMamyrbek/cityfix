@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ApiError, apiClient } from '../api/client';
 import { AlertMessage } from '../components/AlertMessage';
 import { Pagination } from '../components/Pagination';
+import { PriorityBadge } from '../components/PriorityBadge';
 import { RequestFilters } from '../components/RequestFilters';
 import type { FilterValues } from '../components/RequestFilters';
 import { StatusBadge } from '../components/StatusBadge';
@@ -12,6 +13,7 @@ import type { CatalogItem, PageResponse, ServiceRequestItem } from '../types/api
 const INITIAL_FILTERS: FilterValues = {
   search: '',
   status: '',
+  priority: '',
   districtId: '',
   categoryId: '',
   sort: 'createdAt,desc',
@@ -60,6 +62,7 @@ export function RequestsListPage() {
         size: 10,
         sort: appliedFilters.sort,
         status: appliedFilters.status,
+        priority: appliedFilters.priority,
         districtId: appliedFilters.districtId,
         categoryId: appliedFilters.categoryId,
         search: appliedFilters.search,
@@ -131,6 +134,7 @@ export function RequestsListPage() {
                 <tr>
                   <th scope="col">Заголовок</th>
                   <th scope="col">Статус</th>
+                  <th scope="col">Приоритет</th>
                   <th scope="col">Район</th>
                   <th scope="col">Категория</th>
                   <th scope="col">Создано</th>
@@ -145,6 +149,9 @@ export function RequestsListPage() {
                     </th>
                     <td>
                       <StatusBadge status={item.status} />
+                    </td>
+                    <td>
+                      <PriorityBadge priority={item.priority} />
                     </td>
                     <td>{item.districtName}</td>
                     <td>{item.categoryName}</td>

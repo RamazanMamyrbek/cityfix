@@ -4,8 +4,11 @@ import type {
   LoginResponse,
   PageResponse,
   RequestListParams,
+  RequestPriority,
   RequestStatus,
   ServiceRequestItem,
+  StaffDashboardStats,
+  StatusHistoryItem,
   UserProfile,
 } from '../types/api';
 
@@ -40,6 +43,33 @@ async function parseError(response: Response): Promise<ApiError> {
   } catch {
     return new ApiError(response.status, `Ошибка запроса (${response.status})`);
   }
+}
+
+function buildFilterQuery(params: RequestListParams, includePagination: boolean): string {
+  const query = new URLSearchParams();
+  if (includePagination) {
+    query.set('page', String(params.page ?? 0));
+    query.set('size', String(params.size ?? 10));
+  }
+  if (params.sort) {
+    query.set('sort', params.sort);
+  }
+  if (params.status) {
+    query.set('status', params.status);
+  }
+  if (params.priority) {
+    query.set('priority', params.priority);
+  }
+  if (params.districtId) {
+    query.set('districtId', String(params.districtId));
+  }
+  if (params.categoryId) {
+    query.set('categoryId', String(params.categoryId));
+  }
+  if (params.search && params.search.trim()) {
+    query.set('search', params.search.trim());
+  }
+  return query.toString();
 }
 
 async function apiFetch<T>(
@@ -103,33 +133,24 @@ export const apiClient = {
   },
 
   listRequests(token: string, params: RequestListParams) {
-    const query = new URLSearchParams();
-    query.set('page', String(params.page ?? 0));
-    query.set('size', String(params.size ?? 10));
-    if (params.sort) {
-      query.set('sort', params.sort);
-    }
-    if (params.status) {
-      query.set('status', params.status);
-    }
-    if (params.districtId) {
-      query.set('districtId', String(params.districtId));
-    }
-    if (params.categoryId) {
-      query.set('categoryId', String(params.categoryId));
-    }
-    if (params.search && params.search.trim()) {
-      query.set('search', params.search.trim());
-    }
+    const query = buildFilterQuery(params, true);
     return apiFetch<PageResponse<ServiceRequestItem>>(
-      `/api/requests?${query.toString()}`,
+      `/api/requests?${query}`,
       { method: 'GET' },
       token,
     );
   },
 
+  getStaffStats(token: string) {
+    return apiFetch<StaffDashboardStats>('/api/requests/stats', { method: 'GET' }, token);
+  },
+
   getRequest(token: string, id: number) {
     return apiFetch<ServiceRequestItem>(`/api/requests/${id}`, { method: 'GET' }, token);
+  },
+
+  getRequestHistory(token: string, id: number) {
+    return apiFetch<StatusHistoryItem[]>(`/api/requests/${id}/history`, { method: 'GET' }, token);
   },
 
   createRequest(
@@ -200,6 +221,17 @@ export const apiClient = {
     );
   },
 
+  updateRequestPriority(token: string, id: number, priority: RequestPriority) {
+    return apiFetch<ServiceRequestItem>(
+      `/api/requests/${id}/priority`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ priority }),
+      },
+      token,
+    );
+  },
+
   uploadAttachment(token: string, id: number, file: File) {
     const formData = new FormData();
     formData.append('file', file);
@@ -215,6 +247,24 @@ export const apiClient = {
 
   async fetchAttachmentBlob(token: string, id: number): Promise<Blob> {
     const response = await fetch(`${API_BASE_URL}/api/requests/${id}/attachment`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    if (response.status === 401 && unauthorizedHandler) {
+      unauthorizedHandler();
+    }
+    if (!response.ok) {
+      throw await parseError(response);
+    }
+    return response.blob();
+  },
+
+  async exportRequestsCsv(token: string, params: RequestListParams): Promise<Blob> {
+    const query = buildFilterQuery(params, false);
+    const url = query ? `${API_BASE_URL}/api/requests/export?${query}` : `${API_BASE_URL}/api/requests/export`;
+    const response = await fetch(url, {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${token}`,

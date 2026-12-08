@@ -1,9 +1,10 @@
 import type { FormEvent } from 'react';
-import type { CatalogItem, RequestStatus } from '../types/api';
+import type { CatalogItem, RequestPriority, RequestStatus } from '../types/api';
 
 export interface FilterValues {
   search: string;
   status: RequestStatus | '';
+  priority: RequestPriority | '';
   districtId: number | '';
   categoryId: number | '';
   sort: string;
@@ -68,6 +69,22 @@ export function RequestFilters({
           </div>
 
           <div className="form-field">
+            <label htmlFor="filter-priority">Приоритет</label>
+            <select
+              id="filter-priority"
+              name="priority"
+              value={values.priority}
+              onChange={(e) => onChange({ ...values, priority: e.target.value as RequestPriority | '' })}
+            >
+              <option value="">Все приоритеты</option>
+              <option value="CRITICAL">Критический</option>
+              <option value="HIGH">Высокий</option>
+              <option value="MEDIUM">Средний</option>
+              <option value="LOW">Низкий</option>
+            </select>
+          </div>
+
+          <div className="form-field">
             <label htmlFor="filter-district">Район</label>
             <select
               id="filter-district"
@@ -115,6 +132,8 @@ export function RequestFilters({
             >
               <option value="createdAt,desc">Сначала новые</option>
               <option value="createdAt,asc">Сначала старые</option>
+              <option value="priority,desc">Сначала критичные</option>
+              <option value="priority,asc">Сначала низкий приоритет</option>
               <option value="status,asc">По статусу</option>
             </select>
           </div>

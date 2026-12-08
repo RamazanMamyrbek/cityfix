@@ -14,21 +14,30 @@ import com.cityfix.backend.common.exception.ConflictException;
 import com.cityfix.backend.common.exception.ForbiddenException;
 import com.cityfix.backend.common.exception.ResourceNotFoundException;
 import com.cityfix.backend.notifications.event.RequestStatusChangedEvent;
+import com.cityfix.backend.requests.dto.CategoryStatDto;
 import com.cityfix.backend.requests.dto.CreateServiceRequestDto;
+import com.cityfix.backend.requests.dto.RequestStatusHistoryResponseDto;
 import com.cityfix.backend.requests.dto.ServiceRequestResponseDto;
 import com.cityfix.backend.requests.dto.ServiceRequestSearchCriteria;
+import com.cityfix.backend.requests.dto.StaffDashboardStatsResponseDto;
+import com.cityfix.backend.requests.dto.UpdatePriorityRequestDto;
 import com.cityfix.backend.requests.dto.UpdateServiceRequestDto;
 import com.cityfix.backend.requests.dto.UpdateStatusRequestDto;
 import com.cityfix.backend.requests.entity.RequestStatus;
+import com.cityfix.backend.requests.entity.RequestStatusHistory;
 import com.cityfix.backend.requests.entity.ServiceRequest;
+import com.cityfix.backend.requests.repository.RequestStatusHistoryRepository;
 import com.cityfix.backend.requests.repository.ServiceRequestRepository;
+import com.cityfix.backend.requests.service.ServiceRequestCsvExporter;
 import com.cityfix.backend.requests.service.ServiceRequestService;
 import com.cityfix.backend.requests.spec.builder.ServiceRequestSpecificationBuilder;
 import com.cityfix.backend.users.entity.User;
 import com.cityfix.backend.users.repository.UserRepository;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.context.ApplicationEventPublisher;
@@ -47,15 +56,18 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 public class ServiceRequestServiceImpl implements ServiceRequestService {
 
     private static final int MAX_PAGE_SIZE = 100;
-    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of(
-            "createdAt",
-            "updatedAt",
-            "status",
-            "title",
-            "id"
+    private static final int MAX_CSV_EXPORT_ROWS = 10_000;
+    private static final Map<String, String> ALLOWED_SORT_FIELDS = Map.of(
+            "createdAt", "createdAt",
+            "updatedAt", "updatedAt",
+            "status", "status",
+            "title", "title",
+            "id", "id",
+            "priority", "priorityRank"
     );
 
     private final ServiceRequestRepository serviceRequestRepository;
+    private final RequestStatusHistoryRepository statusHistoryRepository;
     private final UserRepository userRepository;
     private final CategoryRepository categoryRepository;
     private final DistrictRepository districtRepository;
@@ -65,6 +77,7 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
 
     public ServiceRequestServiceImpl(
             ServiceRequestRepository serviceRequestRepository,
+            RequestStatusHistoryRepository statusHistoryRepository,
             UserRepository userRepository,
             CategoryRepository categoryRepository,
             DistrictRepository districtRepository,
@@ -73,6 +86,7 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
             ApplicationEventPublisher eventPublisher
     ) {
         this.serviceRequestRepository = serviceRequestRepository;
+        this.statusHistoryRepository = statusHistoryRepository;
         this.userRepository = userRepository;
         this.categoryRepository = categoryRepository;
         this.districtRepository = districtRepository;
@@ -103,6 +117,7 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
         );
 
         ServiceRequest saved = serviceRequestRepository.saveAndFlush(entity);
+        recordHistory(saved, null, RequestStatus.NEW, citizen, "Заявка создана");
         return ServiceRequestResponseDto.from(saved, false);
     }
 
@@ -115,17 +130,7 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
             AuthenticatedUser currentUser
     ) {
         Pageable pageable = buildPageable(page, size, sort);
-        ServiceRequestSpecificationBuilder builder = new ServiceRequestSpecificationBuilder()
-                .withStatus(criteria.status())
-                .withDistrictId(criteria.districtId())
-                .withCategoryId(criteria.categoryId())
-                .withSearch(criteria.search());
-
-        if (currentUser.isCitizen()) {
-            builder.withCitizenId(currentUser.id());
-        }
-
-        Specification<ServiceRequest> spec = builder.build();
+        Specification<ServiceRequest> spec = buildSpecification(criteria, currentUser);
         Page<ServiceRequest> pageResult = serviceRequestRepository.findAll(spec, pageable);
         List<Long> ids = pageResult.getContent().stream().map(ServiceRequest::getId).toList();
         Set<Long> idsWithAttachments = ids.isEmpty()
@@ -189,10 +194,12 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
         User employee = userRepository.findById(currentUser.id())
                 .orElseThrow(() -> new ResourceNotFoundException("Authenticated employee not found"));
 
+        RequestStatus previousStatus = entity.getStatus();
         entity.setEmployee(employee);
         entity.setStatus(RequestStatus.ACCEPTED);
 
         ServiceRequest saved = serviceRequestRepository.saveAndFlush(entity);
+        recordHistory(saved, previousStatus, RequestStatus.ACCEPTED, employee, "Принята сотрудником");
         publishStatusChange(saved);
         return ServiceRequestResponseDto.from(saved, attachmentRepository.existsByRequestId(saved.getId()));
     }
@@ -214,24 +221,131 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
         if (!entity.getEmployee().getId().equals(currentUser.id())) {
             throw new ForbiddenException("Only the assigned employee can change this request status");
         }
+        RequestStatus previousStatus = entity.getStatus();
         RequestStatus targetStatus = request.status();
-        if (!entity.getStatus().canTransitionTo(targetStatus)) {
+        if (!previousStatus.canTransitionTo(targetStatus)) {
             throw new ConflictException(
-                    "Invalid status transition from " + entity.getStatus() + " to " + targetStatus);
+                    "Invalid status transition from " + previousStatus + " to " + targetStatus);
         }
+        String note = null;
         if (targetStatus == RequestStatus.REJECTED) {
             if (request.resolutionNote() == null || request.resolutionNote().isBlank()) {
                 throw new BadRequestException("Resolution note is required when rejecting a request");
             }
-            entity.setResolutionNote(request.resolutionNote().trim());
+            note = request.resolutionNote().trim();
+            entity.setResolutionNote(note);
         } else if (request.resolutionNote() != null && !request.resolutionNote().isBlank()) {
-            entity.setResolutionNote(request.resolutionNote().trim());
+            note = request.resolutionNote().trim();
+            entity.setResolutionNote(note);
         }
 
         entity.setStatus(targetStatus);
         ServiceRequest saved = serviceRequestRepository.saveAndFlush(entity);
+        recordHistory(saved, previousStatus, targetStatus, entity.getEmployee(), note);
         publishStatusChange(saved);
         return ServiceRequestResponseDto.from(saved, attachmentRepository.existsByRequestId(saved.getId()));
+    }
+
+    @Override
+    @Transactional
+    public ServiceRequestResponseDto updatePriority(
+            Long id,
+            UpdatePriorityRequestDto request,
+            AuthenticatedUser currentUser
+    ) {
+        if (!currentUser.isEmployee()) {
+            throw new ForbiddenException("Only employees can update service request priority");
+        }
+        ServiceRequest entity = findRequestOrThrow(id);
+        if (entity.getStatus() == RequestStatus.RESOLVED || entity.getStatus() == RequestStatus.REJECTED) {
+            throw new ConflictException("Cannot change priority of a closed request");
+        }
+        entity.setPriority(request.priority());
+        ServiceRequest saved = serviceRequestRepository.saveAndFlush(entity);
+        return ServiceRequestResponseDto.from(saved, attachmentRepository.existsByRequestId(saved.getId()));
+    }
+
+    @Override
+    public List<RequestStatusHistoryResponseDto> getHistory(Long id, AuthenticatedUser currentUser) {
+        ServiceRequest entity = findRequestOrThrow(id);
+        enforceReadAccess(entity, currentUser);
+        return statusHistoryRepository.findByRequestIdOrderByCreatedAtAscIdAsc(entity.getId()).stream()
+                .map(RequestStatusHistoryResponseDto::from)
+                .toList();
+    }
+
+    @Override
+    public StaffDashboardStatsResponseDto getStaffStats(AuthenticatedUser currentUser) {
+        if (!currentUser.isEmployee()) {
+            throw new ForbiddenException("Only employees can view staff dashboard statistics");
+        }
+        Map<RequestStatus, Long> counts = new EnumMap<>(RequestStatus.class);
+        for (RequestStatus status : RequestStatus.values()) {
+            counts.put(status, 0L);
+        }
+        for (ServiceRequestRepository.StatusCountProjection row : serviceRequestRepository.countGroupedByStatus()) {
+            counts.put(row.getStatus(), row.getTotal());
+        }
+
+        long newCount = counts.get(RequestStatus.NEW);
+        long acceptedCount = counts.get(RequestStatus.ACCEPTED);
+        long inProgressCount = counts.get(RequestStatus.IN_PROGRESS);
+        long resolvedCount = counts.get(RequestStatus.RESOLVED);
+        long rejectedCount = counts.get(RequestStatus.REJECTED);
+        long total = newCount + acceptedCount + inProgressCount + resolvedCount + rejectedCount;
+
+        List<CategoryStatDto> byCategory = serviceRequestRepository.countGroupedByCategory().stream()
+                .map(row -> new CategoryStatDto(row.getCategoryId(), row.getCategoryName(), row.getTotal()))
+                .toList();
+
+        return new StaffDashboardStatsResponseDto(
+                total,
+                newCount,
+                acceptedCount + inProgressCount,
+                acceptedCount,
+                inProgressCount,
+                resolvedCount,
+                rejectedCount,
+                byCategory
+        );
+    }
+
+    @Override
+    public byte[] exportCsv(ServiceRequestSearchCriteria criteria, String sort, AuthenticatedUser currentUser) {
+        if (!currentUser.isEmployee()) {
+            throw new ForbiddenException("Only employees can export service requests to CSV");
+        }
+        Specification<ServiceRequest> spec = buildSpecification(criteria, currentUser);
+        Pageable exportPage = PageRequest.of(0, MAX_CSV_EXPORT_ROWS, parseSort(sort));
+        List<ServiceRequest> rows = serviceRequestRepository.findAll(spec, exportPage).getContent();
+        return ServiceRequestCsvExporter.toCsvBytes(rows);
+    }
+
+    private Specification<ServiceRequest> buildSpecification(
+            ServiceRequestSearchCriteria criteria,
+            AuthenticatedUser currentUser
+    ) {
+        ServiceRequestSpecificationBuilder builder = new ServiceRequestSpecificationBuilder()
+                .withStatus(criteria.status())
+                .withPriority(criteria.priority())
+                .withDistrictId(criteria.districtId())
+                .withCategoryId(criteria.categoryId())
+                .withSearch(criteria.search());
+
+        if (currentUser.isCitizen()) {
+            builder.withCitizenId(currentUser.id());
+        }
+        return builder.build();
+    }
+
+    private void recordHistory(
+            ServiceRequest request,
+            RequestStatus oldStatus,
+            RequestStatus newStatus,
+            User actor,
+            String comment
+    ) {
+        statusHistoryRepository.save(new RequestStatusHistory(request, oldStatus, newStatus, actor, comment));
     }
 
     private void publishStatusChange(ServiceRequest saved) {
@@ -308,7 +422,8 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
         }
         String[] parts = sortParam.split(",", -1);
         String field = parts[0].trim();
-        if (!ALLOWED_SORT_FIELDS.contains(field)) {
+        String entityProperty = ALLOWED_SORT_FIELDS.get(field);
+        if (entityProperty == null) {
             throw new BadRequestException("Unsupported sort field: " + field);
         }
         Sort.Direction direction = Sort.Direction.DESC;
@@ -322,6 +437,9 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
                 throw new BadRequestException("Unsupported sort direction: " + parts[1]);
             }
         }
-        return Sort.by(direction, field);
+        if ("priorityRank".equals(entityProperty)) {
+            return Sort.by(direction, entityProperty).and(Sort.by(Sort.Direction.DESC, "createdAt"));
+        }
+        return Sort.by(direction, entityProperty);
     }
 }

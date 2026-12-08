@@ -3,15 +3,18 @@ import { Link } from 'react-router-dom';
 import { ApiError, apiClient } from '../api/client';
 import { AlertMessage } from '../components/AlertMessage';
 import { Pagination } from '../components/Pagination';
+import { PriorityBadge } from '../components/PriorityBadge';
 import { RequestFilters } from '../components/RequestFilters';
 import type { FilterValues } from '../components/RequestFilters';
+import { StaffDashboard } from '../components/StaffDashboard';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAuth } from '../context/AuthContext';
-import type { CatalogItem, PageResponse, ServiceRequestItem } from '../types/api';
+import type { CatalogItem, PageResponse, ServiceRequestItem, StaffDashboardStats } from '../types/api';
 
 const INITIAL_FILTERS: FilterValues = {
   search: '',
   status: '',
+  priority: '',
   districtId: '',
   categoryId: '',
   sort: 'createdAt,desc',
@@ -25,10 +28,13 @@ export function StaffQueuePage() {
   const [appliedFilters, setAppliedFilters] = useState<FilterValues>(INITIAL_FILTERS);
   const [page, setPage] = useState(0);
   const [data, setData] = useState<PageResponse<ServiceRequestItem> | null>(null);
+  const [stats, setStats] = useState<StaffDashboardStats | null>(null);
+  const [statsLoading, setStatsLoading] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [claimingId, setClaimingId] = useState<number | null>(null);
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     if (!token) {
@@ -50,6 +56,21 @@ export function StaffQueuePage() {
     };
   }, [token]);
 
+  const loadStats = useCallback(async () => {
+    if (!token) {
+      return;
+    }
+    setStatsLoading(true);
+    try {
+      const response = await apiClient.getStaffStats(token);
+      setStats(response);
+    } catch {
+      // Non-fatal; main list error will surface if backend is down.
+    } finally {
+      setStatsLoading(false);
+    }
+  }, [token]);
+
   const loadQueue = useCallback(async () => {
     if (!token) {
       return;
@@ -62,6 +83,7 @@ export function StaffQueuePage() {
         size: 10,
         sort: appliedFilters.sort,
         status: appliedFilters.status,
+        priority: appliedFilters.priority,
         districtId: appliedFilters.districtId,
         categoryId: appliedFilters.categoryId,
         search: appliedFilters.search,
@@ -73,6 +95,10 @@ export function StaffQueuePage() {
       setLoading(false);
     }
   }, [token, page, appliedFilters]);
+
+  useEffect(() => {
+    void loadStats();
+  }, [loadStats]);
 
   useEffect(() => {
     void loadQueue();
@@ -88,7 +114,7 @@ export function StaffQueuePage() {
     try {
       await apiClient.assignRequest(token, requestId);
       setFeedback(`Заявка #${requestId} назначена на вас.`);
-      await loadQueue();
+      await Promise.all([loadQueue(), loadStats()]);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Не удалось взять заявку в работу.');
     } finally {
@@ -96,11 +122,52 @@ export function StaffQueuePage() {
     }
   };
 
+  const handleExportCsv = async () => {
+    if (!token) {
+      return;
+    }
+    setExporting(true);
+    setError(null);
+    try {
+      const blob = await apiClient.exportRequestsCsv(token, {
+        sort: appliedFilters.sort,
+        status: appliedFilters.status,
+        priority: appliedFilters.priority,
+        districtId: appliedFilters.districtId,
+        categoryId: appliedFilters.categoryId,
+        search: appliedFilters.search,
+      });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = 'cityfix-requests.csv';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+      setFeedback('CSV-файл с отфильтрованными заявками выгружен.');
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Не удалось экспортировать CSV.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <section aria-labelledby="staff-queue-heading">
       <div className="page-header">
         <h1 id="staff-queue-heading">Очередь обращений (сотрудник)</h1>
+        <button
+          type="button"
+          className="btn btn--secondary"
+          disabled={exporting}
+          onClick={() => void handleExportCsv()}
+        >
+          {exporting ? 'Экспорт...' : 'Экспорт в CSV'}
+        </button>
       </div>
+
+      <StaffDashboard stats={stats} loading={statsLoading} />
 
       <RequestFilters
         values={draftFilters}
@@ -140,6 +207,7 @@ export function StaffQueuePage() {
                 <tr>
                   <th scope="col">Заголовок</th>
                   <th scope="col">Статус</th>
+                  <th scope="col">Приоритет</th>
                   <th scope="col">Район</th>
                   <th scope="col">Категория</th>
                   <th scope="col">Исполнитель</th>
@@ -156,6 +224,9 @@ export function StaffQueuePage() {
                     </th>
                     <td>
                       <StatusBadge status={item.status} />
+                    </td>
+                    <td>
+                      <PriorityBadge priority={item.priority} />
                     </td>
                     <td>{item.districtName}</td>
                     <td>{item.categoryName}</td>

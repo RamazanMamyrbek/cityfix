@@ -1,5 +1,6 @@
 package com.cityfix.backend.requests.spec;
 
+import com.cityfix.backend.requests.entity.RequestPriority;
 import com.cityfix.backend.requests.entity.RequestStatus;
 import com.cityfix.backend.requests.entity.ServiceRequest;
 import java.util.Locale;
@@ -24,6 +25,13 @@ public final class ServiceRequestSpecification {
             return null;
         }
         return (root, query, cb) -> cb.equal(root.get("status"), status);
+    }
+
+    public static Specification<ServiceRequest> hasPriority(RequestPriority priority) {
+        if (priority == null) {
+            return null;
+        }
+        return (root, query, cb) -> cb.equal(root.get("priority"), priority);
     }
 
     public static Specification<ServiceRequest> hasDistrictId(Long districtId) {
