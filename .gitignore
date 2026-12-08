@@ -40,3 +40,8 @@ uploads/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Local agent instructions and docs
+AGENTS.md
+.agents/
+docs/
