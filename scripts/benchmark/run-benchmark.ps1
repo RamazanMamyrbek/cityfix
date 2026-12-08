@@ -7,7 +7,8 @@ param(
     [string]$DbName = "cityfix",
     [int]$WarmupRequests = 20,
     [int]$MeasuredRequests = 100,
-    [int]$PageSize = 20
+    [int]$PageSize = 20,
+    [switch]$CleanupAfter
 )
 
 $ErrorActionPreference = "Stop"
@@ -35,7 +36,7 @@ function Measure-Endpoint([string]$Token, [string]$Label) {
         $resp = Invoke-WebRequest -Uri $uri -Headers $headers -UseBasicParsing
         $sw.Stop()
         $timings.Add($sw.Elapsed.TotalMilliseconds)
-        $payloadBytes = $resp.RawContentLength
+        $payloadBytes = [System.Text.Encoding]::UTF8.GetByteCount($resp.Content)
     }
 
     $sorted = $timings | Sort-Object
@@ -67,3 +68,8 @@ Write-Output "4. Creating compound index and repeating identical measurement..."
 Invoke-Sql "CREATE INDEX idx_service_requests_status_district_created_at ON service_requests (status, district_id, created_at DESC); ANALYZE service_requests;"
 Invoke-Sql $explainQuery
 Measure-Endpoint -Token $token -Label "AFTER compound index (status, district_id, created_at DESC)"
+
+if ($CleanupAfter) {
+    Write-Output "5. Cleaning up synthetic benchmark rows..."
+    Invoke-Sql "DELETE FROM service_requests WHERE citizen_id IN (SELECT id FROM users WHERE email = 'bench-citizen@cityfix.local'); DELETE FROM users WHERE email = 'bench-citizen@cityfix.local'; ANALYZE service_requests;"
+}

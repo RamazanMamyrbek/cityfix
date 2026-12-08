@@ -14,4 +14,8 @@ public record LoginRequestDto(
         @NotBlank(message = "Password is required")
         String password
 ) {
+
+    public LoginRequestDto {
+        email = email != null ? email.trim() : null;
+    }
 }

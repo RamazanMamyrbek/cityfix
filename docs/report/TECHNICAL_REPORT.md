@@ -90,9 +90,10 @@
 ## 7. Безопасность, тестирование и качество кода
 
 Подробные отчёты сохранены в `docs/evidence/`:
-- **Тестирование ([TEST_RESULTS.md](../evidence/TEST_RESULTS.md)):** реализованы все 15 сценариев `T01`–`T15` + дополнительные проверки (включая многопоточный тест конкурентного назначения `T09` и тест недоступности SMTP `T15`), а также 9 быстрых unit-тестов.
+- **Тестирование ([TEST_RESULTS.md](../evidence/TEST_RESULTS.md)):** полный прогон `.\mvnw.cmd verify` с реальным PostgreSQL 16 Testcontainers прошёл успешно — **33/33 тестов (0 failures, 0 errors)**, включая все 15 сценариев `T01`–`T15` (в т.ч. многопоточный `T09` и SMTP-сбой `T15`) и 9 unit-тестов.
 - **Линтеры и сборка:** Checkstyle (`0 violations`), ESLint (`0 errors, 0 warnings`), `tsc -b && vite build` успешно.
-- **Self-Review ([CODE_REVIEW.md](../evidence/CODE_REVIEW.md)):** зафиксированы реальные найденные и устранённые недочёты.
+- **Сквозная проверка Docker Compose:** все 4 контейнера (`postgres`, `mailpit`, `backend`, `frontend`) перешли в статус `healthy`; пройдён живой цикл (регистрация → заявка → PNG-фото → фильтр сотрудника → `ACCEPTED` → `IN_PROGRESS` → `RESOLVED` → 3 письма в Mailpit) и подтверждена сохранность заявки и фото после перезапуска контейнеров `postgres` и `backend`.
+- **Self-Review ([CODE_REVIEW.md](../evidence/CODE_REVIEW.md)):** зафиксированы реальные найденные и устранённые недочёты (включая `management.health.mail.enabled: false`, нормализацию пробелов email до `@Email`, `docker-java.properties` `api.version=1.44` для Docker Engine 29, IPv4 healthcheck в Alpine и `.dockerignore`).
 - **OWASP и A11y ([SECURITY_AND_A11Y_REVIEW.md](../evidence/SECURITY_AND_A11Y_REVIEW.md)):** контроль доступа на сервере, BCrypt, Bearer JWT без cookies (обоснование CSRF), CORS whitelist, защита от SQL-инъекций, XSS и Path Traversal, проверка magic bytes вложений.
 
 ---
@@ -101,7 +102,9 @@
 
 - **Развёртывание:** `backend/Dockerfile`, `frontend/Dockerfile` (+ Nginx), `docker-compose.yml` (PostgreSQL, Mailpit, backend, frontend, persistent volumes, health checks), `.env.example`, `README.md`, `LICENSE`.
 - **CI:** `.github/workflows/ci.yml` запускает на каждый push/PR в `main`: `./mvnw verify -B` (Checkstyle + unit + PostgreSQL Testcontainers) и `npm ci && npm run lint && npm run build`.
-- **Производительность ([PERFORMANCE_BENCHMARK.md](../evidence/PERFORMANCE_BENCHMARK.md)):** подготовлен изолированный воспроизводимый пакет `scripts/benchmark/seed_10k_requests.sql` + `scripts/benchmark/run-benchmark.ps1` для сравнения p95 и `EXPLAIN (ANALYZE, BUFFERS)` на 10 000 заявках до/после составного индекса `V5`.
+- **Производительность ([PERFORMANCE_BENCHMARK.md](../evidence/PERFORMANCE_BENCHMARK.md)):** выполнен воспроизводимый замер на 10 000 синтетических заявках (`scripts/benchmark/run-benchmark.ps1`, 20 прогревочных + 100 измеряемых запросов `GET /api/requests?status=NEW&districtId=1&page=0&size=20&sort=createdAt,desc`, размер ответа 11 649 байт):
+  - **До индекса:** `Seq Scan` + `Sort (top-N heapsort)`, 304 buffer hits, SQL `Execution Time = 11.889 мс`, API `p95 = 142.09 мс` (`avg = 80.01 мс`).
+  - **После составного индекса `V5 (status, district_id, created_at DESC)`:** `Index Scan` без сортировки, 10 buffer reads, SQL `Execution Time = 0.309 мс` (**−97.4%**), API `p95 = 90.41 мс` (**−36.4%**, `avg = 50.32 мс`).
 
 ---
 
@@ -110,7 +113,7 @@
 1. **Локальное хранилище вложений:** файлы хранятся на одном Docker volume; для нескольких реплик backend потребуется переход на S3-совместимое объектное хранилище.
 2. **Доставка email при аварийном падении JVM:** очередь `@Async` хранится в оперативной памяти; для гарантированной доставки требуется паттерн Transactional Outbox.
 3. **Сессия в памяти клиента:** перезагрузка вкладки сбрасывает JWT (допустимо для MVP); в production можно добавить защищённый механизм refresh-токенов.
-4. **Невыполненные на текущей машине проверки из-за неактивного Docker daemon:** фактический локальный прогон Testcontainers, `docker compose up --build`, замер `run-benchmark.ps1` и прогон GitHub Actions CI необходимо выполнить после запуска Docker Desktop и push в GitHub.
+4. **Оставшиеся внешние шаги:** отправка коммитов в GitHub (`git push -u origin main`) для фиксации ссылки на успешный прогон GitHub Actions CI и живая демонстрация на защите.
 
 ---
 

@@ -54,12 +54,14 @@
 - Локальная проверка писем через Mailpit (`http://localhost:8025`).
 
 ## Слайд 10. Тестирование, качество кода и CI
-- Покрыты все 15 сценариев `T01`–`T15` (MockMvc + PostgreSQL Testcontainers, включая многопоточный тест конкурентного назначения `T09`) + 9 unit-тестов.
-- Checkstyle (`0 violations`) и ESLint (`0 errors, 0 warnings`).
+- Полный прогон `mvnw verify` с PostgreSQL 16 Testcontainers: **33/33 тестов пройдено (0 failures, 0 errors)**, покрыты все `T01`–`T15` (включая многопоточный `T09` и SMTP-сбой `T15`) + 9 unit-тестов.
+- Checkstyle (`0 violations`), ESLint (`0 errors, 0 warnings`), все 4 контейнера Docker Compose `healthy`.
 - GitHub Actions CI (`.github/workflows/ci.yml`): сборка, линтеры и тесты backend + frontend.
 
 ## Слайд 11. Производительность, масштабирование и ограничения
-- Воспроизводимый benchmark на 10 000 заявках (`scripts/benchmark/run-benchmark.ps1`): сравнение p95 и `EXPLAIN (ANALYZE, BUFFERS)` до/после составного индекса `V5`.
+- Замер на 10 000 заявках (`scripts/benchmark/run-benchmark.ps1`, 20 warmup + 100 measured, ответ 11.6 КБ):
+  - **До индекса:** `Seq Scan + Sort`, 304 buffers, SQL `11.889 мс`, API **`p95 = 142.09 мс`**.
+  - **После индекса `V5 (status, district_id, created_at DESC)`:** `Index Scan`, 10 buffers, SQL `0.309 мс` (**−97.4%**), API **`p95 = 90.41 мс`** (**−36.4%**).
 - Ограничения MVP: локальный volume для фото, in-memory async очередь (риск потери письма при падении JVM), JWT в памяти сбрасывается при F5.
 - Путь масштабирования: stateless реплики backend, S3-хранилище, Transactional Outbox, кеширование справочников.
 

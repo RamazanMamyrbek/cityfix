@@ -28,12 +28,27 @@
 
 ## 2. Фактические результаты локальных проверок
 
-- **Backend Checkstyle (`.\mvnw.cmd checkstyle:check`):** `0 Checkstyle violations` (включая `src/main` и `src/test`).
-- **Backend компиляция (`.\mvnw.cmd test-compile`):** успешно (Java 21 LTS, Spring Boot 3.5.3).
-- **Backend unit-тесты (`.\mvnw.cmd test -Dtest=*Test,!*IntegrationTest`):** 9/9 passed, 0 failures, 0 errors.
+Дата прогона: 2026-12-08 (Java 21.0.12 LTS, Docker Desktop / Engine 29.8.0, Node.js 22.14.0).
+
+- **Backend полная проверка (`cd backend && .\mvnw.cmd verify`):** **BUILD SUCCESS** за 01:01 мин:
+  - Checkstyle: `0 Checkstyle violations` (`src/main` и `src/test`).
+  - Всего выполнено тестов: **33 из 33 пройдены** (`Failures: 0, Errors: 0, Skipped: 0`), включая 24 интеграционных теста с реальным PostgreSQL 16 (`postgres:16-alpine` через Testcontainers) и 9 unit-тестов:
+    - `AuthIntegrationTest` — 5/5 (T01, T02, T03, `/api/me`, 401 без/с невалидным токеном)
+    - `ServiceRequestCrudIntegrationTest` — 6/6 (T04, T05, T06, T13, справочники, PUT/DELETE)
+    - `ServiceRequestWorkflowIntegrationTest` — 6/6 (T07, T08, многопоточный T09, T10, T11, T14)
+    - `AttachmentIntegrationTest` — 3/3 (T12, лимит > 5 МБ 413, дубль 409, доступ 403, очистка файла)
+    - `NotificationFailureIntegrationTest` — 1/1 (T15 — сбой SMTP не откатывает статус, 3 повтора)
+    - `CityFixApplicationIntegrationTest` — 3/3 (`/actuator/health`, `/v3/api-docs`, `/swagger-ui/index.html`)
+    - Unit-тесты (`OpenApiConfigTest`, `JwtServiceTest`, `RequestStatusTest`, `ImageContentTypeDetectorTest`, `EmailNotificationServiceTest`) — 9/9.
 - **Frontend ESLint (`npm run lint`):** 0 errors, 0 warnings.
 - **Frontend TypeScript + Vite build (`npm run build`):** `tsc -b && vite build` успешно, production bundle собран.
 
-## 3. Статус интеграционных тестов Testcontainers
+## 3. Дефекты, выявленные и исправленные при реальном прогоне Testcontainers
 
-На рабочей станции во время сборки Docker Desktop daemon не был запущен (`npipe:////./pipe/dockerDesktopLinuxEngine` недоступен), поэтому интеграционные тесты (`*IntegrationTest`) компилируются и готовы к выполнению, но **фактический прогон Testcontainers** требуется выполнить при запущенном Docker Engine локально (`cd backend && .\mvnw.cmd verify`) и в GitHub Actions CI (`.github/workflows/ci.yml`). Ложные прогоны не фиксируются.
+1. **Docker Engine 29.8.0 (MinAPI 1.40) + Testcontainers 1.21.2:** добавлен `backend/src/test/resources/docker-java.properties` (`api.version=1.44`).
+2. **Actuator `MailHealthIndicator` ронял `/actuator/health` в 503 при недоступном SMTP:** отключён (`management.health.mail.enabled: false`), чтобы сбой SMTP не выводил из строя API и контейнер (согласно T15).
+3. **Валидация `@Email` до нормализации пробелов в `RegisterRequestDto` / `LoginRequestDto`:** добавлен компактный конструктор с `.trim()`, чтобы пробелы по краям email корректно нормализовались до Bean Validation.
+
+## 4. Статус GitHub Actions CI
+
+Workflow `.github/workflows/ci.yml` настроен и повторяет локально проверенные команды (`./mvnw verify -B`, `npm ci && npm run lint && npm run build`); фактический запуск в GitHub Actions произойдёт после `git push` в удалённый репозиторий.

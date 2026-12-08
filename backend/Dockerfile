@@ -5,10 +5,8 @@ WORKDIR /app
 COPY .mvn .mvn
 COPY mvnw pom.xml ./
 COPY config config
-RUN chmod +x mvnw && ./mvnw dependency:go-offline -B
-
 COPY src src
-RUN ./mvnw package -DskipTests -B
+RUN chmod +x mvnw && ./mvnw package -DskipTests -B
 
 # Stage 2: Minimal JRE runtime
 FROM eclipse-temurin:21-jre-alpine
@@ -26,6 +24,6 @@ USER cityfix
 EXPOSE 8080
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
-  CMD wget -qO- http://localhost:8080/actuator/health || exit 1
+  CMD wget -qO- http://127.0.0.1:8080/actuator/health || exit 1
 
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
