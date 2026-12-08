@@ -13,6 +13,7 @@ import com.cityfix.backend.common.exception.BadRequestException;
 import com.cityfix.backend.common.exception.ConflictException;
 import com.cityfix.backend.common.exception.ForbiddenException;
 import com.cityfix.backend.common.exception.ResourceNotFoundException;
+import com.cityfix.backend.notifications.event.RequestStatusChangedEvent;
 import com.cityfix.backend.requests.dto.CreateServiceRequestDto;
 import com.cityfix.backend.requests.dto.ServiceRequestResponseDto;
 import com.cityfix.backend.requests.dto.ServiceRequestSearchCriteria;
@@ -30,6 +31,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -59,6 +61,7 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
     private final DistrictRepository districtRepository;
     private final AttachmentRepository attachmentRepository;
     private final LocalAttachmentStorage attachmentStorage;
+    private final ApplicationEventPublisher eventPublisher;
 
     public ServiceRequestServiceImpl(
             ServiceRequestRepository serviceRequestRepository,
@@ -66,7 +69,8 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
             CategoryRepository categoryRepository,
             DistrictRepository districtRepository,
             AttachmentRepository attachmentRepository,
-            LocalAttachmentStorage attachmentStorage
+            LocalAttachmentStorage attachmentStorage,
+            ApplicationEventPublisher eventPublisher
     ) {
         this.serviceRequestRepository = serviceRequestRepository;
         this.userRepository = userRepository;
@@ -74,6 +78,7 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
         this.districtRepository = districtRepository;
         this.attachmentRepository = attachmentRepository;
         this.attachmentStorage = attachmentStorage;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override
@@ -188,6 +193,7 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
         entity.setStatus(RequestStatus.ACCEPTED);
 
         ServiceRequest saved = serviceRequestRepository.saveAndFlush(entity);
+        publishStatusChange(saved);
         return ServiceRequestResponseDto.from(saved, attachmentRepository.existsByRequestId(saved.getId()));
     }
 
@@ -224,7 +230,19 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
 
         entity.setStatus(targetStatus);
         ServiceRequest saved = serviceRequestRepository.saveAndFlush(entity);
+        publishStatusChange(saved);
         return ServiceRequestResponseDto.from(saved, attachmentRepository.existsByRequestId(saved.getId()));
+    }
+
+    private void publishStatusChange(ServiceRequest saved) {
+        eventPublisher.publishEvent(new RequestStatusChangedEvent(
+                saved.getId(),
+                saved.getTitle(),
+                saved.getCitizen().getEmail(),
+                saved.getCitizen().getName(),
+                saved.getStatus(),
+                saved.getResolutionNote()
+        ));
     }
 
     private void deleteFileAfterCommit(String storageKey) {

@@ -10,6 +10,11 @@ spring:
 cityfix:
   attachments:
     storage-dir: ${java.io.tmpdir}/cityfix-test-uploads
+  notifications:
+    enabled: true
+    from-address: no-reply@cityfix.local
+    max-attempts: 3
+    retry-delay-ms: 10
   security:
     jwt:
       secret: test-only-cityfix-jwt-signing-key-minimum-32-bytes-long
