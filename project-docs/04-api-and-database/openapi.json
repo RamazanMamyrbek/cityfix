@@ -1,0 +1,1533 @@
+{
+    "openapi":  "3.1.0",
+    "info":  {
+                 "title":  "CityFix API",
+                 "description":  "City Service Request and Maintenance Tracking Portal REST API",
+                 "version":  "0.1.0"
+             },
+    "servers":  [
+                    {
+                        "url":  "http://127.0.0.1:8080",
+                        "description":  "Generated server url"
+                    }
+                ],
+    "tags":  [
+                 {
+                     "name":  "Attachments",
+                     "description":  "Secure photo upload and download for service requests"
+                 },
+                 {
+                     "name":  "Authentication",
+                     "description":  "Citizen registration and JWT login"
+                 },
+                 {
+                     "name":  "Catalogs",
+                     "description":  "Read-only service categories and city districts"
+                 },
+                 {
+                     "name":  "Service Requests",
+                     "description":  "Citizen service requests, staff queue, history, stats, and CSV export"
+                 },
+                 {
+                     "name":  "Users",
+                     "description":  "Authenticated user profile"
+                 }
+             ],
+    "paths":  {
+                  "/api/requests/{id}":  {
+                                             "get":  {
+                                                         "tags":  [
+                                                                      "Service Requests"
+                                                                  ],
+                                                         "summary":  "Get service request details",
+                                                         "operationId":  "getById",
+                                                         "parameters":  [
+                                                                            {
+                                                                                "name":  "id",
+                                                                                "in":  "path",
+                                                                                "required":  true,
+                                                                                "schema":  {
+                                                                                               "type":  "integer",
+                                                                                               "format":  "int64"
+                                                                                           }
+                                                                            }
+                                                                        ],
+                                                         "responses":  {
+                                                                           "200":  {
+                                                                                       "description":  "Request found",
+                                                                                       "content":  {
+                                                                                                       "*/*":  {
+                                                                                                                   "schema":  {
+                                                                                                                                  "$ref":  "#/components/schemas/ServiceRequestResponseDto"
+                                                                                                                              }
+                                                                                                               }
+                                                                                                   }
+                                                                                   },
+                                                                           "403":  {
+                                                                                       "description":  "Citizen cannot view another user\u0027s request",
+                                                                                       "content":  {
+                                                                                                       "*/*":  {
+                                                                                                                   "schema":  {
+                                                                                                                                  "$ref":  "#/components/schemas/ServiceRequestResponseDto"
+                                                                                                                              }
+                                                                                                               }
+                                                                                                   }
+                                                                                   },
+                                                                           "404":  {
+                                                                                       "description":  "Request not found",
+                                                                                       "content":  {
+                                                                                                       "*/*":  {
+                                                                                                                   "schema":  {
+                                                                                                                                  "$ref":  "#/components/schemas/ServiceRequestResponseDto"
+                                                                                                                              }
+                                                                                                               }
+                                                                                                   }
+                                                                                   }
+                                                                       },
+                                                         "security":  [
+                                                                          {
+                                                                              "bearerAuth":  [
+
+                                                                                             ]
+                                                                          }
+                                                                      ]
+                                                     },
+                                             "put":  {
+                                                         "tags":  [
+                                                                      "Service Requests"
+                                                                  ],
+                                                         "summary":  "Update own unassigned NEW service request",
+                                                         "operationId":  "update",
+                                                         "parameters":  [
+                                                                            {
+                                                                                "name":  "id",
+                                                                                "in":  "path",
+                                                                                "required":  true,
+                                                                                "schema":  {
+                                                                                               "type":  "integer",
+                                                                                               "format":  "int64"
+                                                                                           }
+                                                                            }
+                                                                        ],
+                                                         "requestBody":  {
+                                                                             "content":  {
+                                                                                             "application/json":  {
+                                                                                                                      "schema":  {
+                                                                                                                                     "$ref":  "#/components/schemas/UpdateServiceRequestDto"
+                                                                                                                                 }
+                                                                                                                  }
+                                                                                         },
+                                                                             "required":  true
+                                                                         },
+                                                         "responses":  {
+                                                                           "200":  {
+                                                                                       "description":  "Request updated",
+                                                                                       "content":  {
+                                                                                                       "*/*":  {
+                                                                                                                   "schema":  {
+                                                                                                                                  "$ref":  "#/components/schemas/ServiceRequestResponseDto"
+                                                                                                                              }
+                                                                                                               }
+                                                                                                   }
+                                                                                   },
+                                                                           "403":  {
+                                                                                       "description":  "Not the owner",
+                                                                                       "content":  {
+                                                                                                       "*/*":  {
+                                                                                                                   "schema":  {
+                                                                                                                                  "$ref":  "#/components/schemas/ServiceRequestResponseDto"
+                                                                                                                              }
+                                                                                                               }
+                                                                                                   }
+                                                                                   },
+                                                                           "409":  {
+                                                                                       "description":  "Request is already assigned or not NEW",
+                                                                                       "content":  {
+                                                                                                       "*/*":  {
+                                                                                                                   "schema":  {
+                                                                                                                                  "$ref":  "#/components/schemas/ServiceRequestResponseDto"
+                                                                                                                              }
+                                                                                                               }
+                                                                                                   }
+                                                                                   }
+                                                                       },
+                                                         "security":  [
+                                                                          {
+                                                                              "bearerAuth":  [
+
+                                                                                             ]
+                                                                          }
+                                                                      ]
+                                                     },
+                                             "delete":  {
+                                                            "tags":  [
+                                                                         "Service Requests"
+                                                                     ],
+                                                            "summary":  "Delete own unassigned NEW service request",
+                                                            "operationId":  "delete",
+                                                            "parameters":  [
+                                                                               {
+                                                                                   "name":  "id",
+                                                                                   "in":  "path",
+                                                                                   "required":  true,
+                                                                                   "schema":  {
+                                                                                                  "type":  "integer",
+                                                                                                  "format":  "int64"
+                                                                                              }
+                                                                               }
+                                                                           ],
+                                                            "responses":  {
+                                                                              "204":  {
+                                                                                          "description":  "Request deleted"
+                                                                                      },
+                                                                              "403":  {
+                                                                                          "description":  "Not the owner"
+                                                                                      },
+                                                                              "409":  {
+                                                                                          "description":  "Request is already assigned or not NEW"
+                                                                                      }
+                                                                          },
+                                                            "security":  [
+                                                                             {
+                                                                                 "bearerAuth":  [
+
+                                                                                                ]
+                                                                             }
+                                                                         ]
+                                                        }
+                                         },
+                  "/api/requests":  {
+                                        "get":  {
+                                                    "tags":  [
+                                                                 "Service Requests"
+                                                             ],
+                                                    "summary":  "List service requests (citizen sees own; employee sees all)",
+                                                    "operationId":  "list",
+                                                    "parameters":  [
+                                                                       {
+                                                                           "name":  "criteria",
+                                                                           "in":  "query",
+                                                                           "required":  true,
+                                                                           "schema":  {
+                                                                                          "$ref":  "#/components/schemas/ServiceRequestSearchCriteria"
+                                                                                      }
+                                                                       },
+                                                                       {
+                                                                           "name":  "page",
+                                                                           "in":  "query",
+                                                                           "required":  false,
+                                                                           "schema":  {
+                                                                                          "type":  "integer",
+                                                                                          "format":  "int32",
+                                                                                          "default":  0
+                                                                                      }
+                                                                       },
+                                                                       {
+                                                                           "name":  "size",
+                                                                           "in":  "query",
+                                                                           "required":  false,
+                                                                           "schema":  {
+                                                                                          "type":  "integer",
+                                                                                          "format":  "int32",
+                                                                                          "default":  20
+                                                                                      }
+                                                                       },
+                                                                       {
+                                                                           "name":  "sort",
+                                                                           "in":  "query",
+                                                                           "required":  false,
+                                                                           "schema":  {
+                                                                                          "type":  "string",
+                                                                                          "default":  "createdAt,desc"
+                                                                                      }
+                                                                       }
+                                                                   ],
+                                                    "responses":  {
+                                                                      "200":  {
+                                                                                  "description":  "OK",
+                                                                                  "content":  {
+                                                                                                  "*/*":  {
+                                                                                                              "schema":  {
+                                                                                                                             "$ref":  "#/components/schemas/PageResponseDtoServiceRequestResponseDto"
+                                                                                                                         }
+                                                                                                          }
+                                                                                              }
+                                                                              }
+                                                                  },
+                                                    "security":  [
+                                                                     {
+                                                                         "bearerAuth":  [
+
+                                                                                        ]
+                                                                     }
+                                                                 ]
+                                                },
+                                        "post":  {
+                                                     "tags":  [
+                                                                  "Service Requests"
+                                                              ],
+                                                     "summary":  "Create a new service request (CITIZEN only)",
+                                                     "operationId":  "create",
+                                                     "requestBody":  {
+                                                                         "content":  {
+                                                                                         "application/json":  {
+                                                                                                                  "schema":  {
+                                                                                                                                 "$ref":  "#/components/schemas/CreateServiceRequestDto"
+                                                                                                                             }
+                                                                                                              }
+                                                                                     },
+                                                                         "required":  true
+                                                                     },
+                                                     "responses":  {
+                                                                       "201":  {
+                                                                                   "description":  "Request created",
+                                                                                   "content":  {
+                                                                                                   "*/*":  {
+                                                                                                               "schema":  {
+                                                                                                                              "$ref":  "#/components/schemas/ServiceRequestResponseDto"
+                                                                                                                          }
+                                                                                                           }
+                                                                                               }
+                                                                               },
+                                                                       "400":  {
+                                                                                   "description":  "Validation error or unknown catalog item",
+                                                                                   "content":  {
+                                                                                                   "*/*":  {
+                                                                                                               "schema":  {
+                                                                                                                              "$ref":  "#/components/schemas/ServiceRequestResponseDto"
+                                                                                                                          }
+                                                                                                           }
+                                                                                               }
+                                                                               },
+                                                                       "403":  {
+                                                                                   "description":  "Employees cannot create citizen requests",
+                                                                                   "content":  {
+                                                                                                   "*/*":  {
+                                                                                                               "schema":  {
+                                                                                                                              "$ref":  "#/components/schemas/ServiceRequestResponseDto"
+                                                                                                                          }
+                                                                                                           }
+                                                                                               }
+                                                                               }
+                                                                   },
+                                                     "security":  [
+                                                                      {
+                                                                          "bearerAuth":  [
+
+                                                                                         ]
+                                                                      }
+                                                                  ]
+                                                 }
+                                    },
+                  "/api/requests/{id}/attachment":  {
+                                                        "get":  {
+                                                                    "tags":  [
+                                                                                 "Attachments"
+                                                                             ],
+                                                                    "summary":  "Download request photo with role and ownership authorization",
+                                                                    "operationId":  "download",
+                                                                    "parameters":  [
+                                                                                       {
+                                                                                           "name":  "id",
+                                                                                           "in":  "path",
+                                                                                           "required":  true,
+                                                                                           "schema":  {
+                                                                                                          "type":  "integer",
+                                                                                                          "format":  "int64"
+                                                                                                      }
+                                                                                       }
+                                                                                   ],
+                                                                    "responses":  {
+                                                                                      "200":  {
+                                                                                                  "description":  "Image binary content",
+                                                                                                  "content":  {
+                                                                                                                  "*/*":  {
+                                                                                                                              "schema":  {
+                                                                                                                                             "type":  "string",
+                                                                                                                                             "format":  "binary"
+                                                                                                                                         }
+                                                                                                                          }
+                                                                                                              }
+                                                                                              },
+                                                                                      "403":  {
+                                                                                                  "description":  "Not authorized to access this attachment",
+                                                                                                  "content":  {
+                                                                                                                  "*/*":  {
+                                                                                                                              "schema":  {
+                                                                                                                                             "type":  "string",
+                                                                                                                                             "format":  "binary"
+                                                                                                                                         }
+                                                                                                                          }
+                                                                                                              }
+                                                                                              },
+                                                                                      "404":  {
+                                                                                                  "description":  "Request or attachment not found",
+                                                                                                  "content":  {
+                                                                                                                  "*/*":  {
+                                                                                                                              "schema":  {
+                                                                                                                                             "type":  "string",
+                                                                                                                                             "format":  "binary"
+                                                                                                                                         }
+                                                                                                                          }
+                                                                                                              }
+                                                                                              }
+                                                                                  },
+                                                                    "security":  [
+                                                                                     {
+                                                                                         "bearerAuth":  [
+
+                                                                                                        ]
+                                                                                     }
+                                                                                 ]
+                                                                },
+                                                        "post":  {
+                                                                     "tags":  [
+                                                                                  "Attachments"
+                                                                              ],
+                                                                     "summary":  "Upload one JPEG/PNG photo (max 5 MB) for an unassigned NEW request",
+                                                                     "operationId":  "upload",
+                                                                     "parameters":  [
+                                                                                        {
+                                                                                            "name":  "id",
+                                                                                            "in":  "path",
+                                                                                            "required":  true,
+                                                                                            "schema":  {
+                                                                                                           "type":  "integer",
+                                                                                                           "format":  "int64"
+                                                                                                       }
+                                                                                        }
+                                                                                    ],
+                                                                     "requestBody":  {
+                                                                                         "content":  {
+                                                                                                         "multipart/form-data":  {
+                                                                                                                                     "schema":  {
+                                                                                                                                                    "type":  "object",
+                                                                                                                                                    "properties":  {
+                                                                                                                                                                       "file":  {
+                                                                                                                                                                                    "type":  "string",
+                                                                                                                                                                                    "format":  "binary"
+                                                                                                                                                                                }
+                                                                                                                                                                   },
+                                                                                                                                                    "required":  [
+                                                                                                                                                                     "file"
+                                                                                                                                                                 ]
+                                                                                                                                                }
+                                                                                                                                 }
+                                                                                                     }
+                                                                                     },
+                                                                     "responses":  {
+                                                                                       "201":  {
+                                                                                                   "description":  "Attachment uploaded",
+                                                                                                   "content":  {
+                                                                                                                   "*/*":  {
+                                                                                                                               "schema":  {
+                                                                                                                                              "$ref":  "#/components/schemas/AttachmentResponseDto"
+                                                                                                                                          }
+                                                                                                                           }
+                                                                                                               }
+                                                                                               },
+                                                                                       "403":  {
+                                                                                                   "description":  "Only request owner can upload",
+                                                                                                   "content":  {
+                                                                                                                   "*/*":  {
+                                                                                                                               "schema":  {
+                                                                                                                                              "$ref":  "#/components/schemas/AttachmentResponseDto"
+                                                                                                                                          }
+                                                                                                                           }
+                                                                                                               }
+                                                                                               },
+                                                                                       "409":  {
+                                                                                                   "description":  "Request not NEW/unassigned or attachment already exists",
+                                                                                                   "content":  {
+                                                                                                                   "*/*":  {
+                                                                                                                               "schema":  {
+                                                                                                                                              "$ref":  "#/components/schemas/AttachmentResponseDto"
+                                                                                                                                          }
+                                                                                                                           }
+                                                                                                               }
+                                                                                               },
+                                                                                       "413":  {
+                                                                                                   "description":  "File exceeds 5 MB",
+                                                                                                   "content":  {
+                                                                                                                   "*/*":  {
+                                                                                                                               "schema":  {
+                                                                                                                                              "$ref":  "#/components/schemas/AttachmentResponseDto"
+                                                                                                                                          }
+                                                                                                                           }
+                                                                                                               }
+                                                                                               },
+                                                                                       "415":  {
+                                                                                                   "description":  "Unsupported file type (must be valid JPEG or PNG)",
+                                                                                                   "content":  {
+                                                                                                                   "*/*":  {
+                                                                                                                               "schema":  {
+                                                                                                                                              "$ref":  "#/components/schemas/AttachmentResponseDto"
+                                                                                                                                          }
+                                                                                                                           }
+                                                                                                               }
+                                                                                               }
+                                                                                   },
+                                                                     "security":  [
+                                                                                      {
+                                                                                          "bearerAuth":  [
+
+                                                                                                         ]
+                                                                                      }
+                                                                                  ]
+                                                                 }
+                                                    },
+                  "/api/requests/{id}/assign":  {
+                                                    "post":  {
+                                                                 "tags":  [
+                                                                              "Service Requests"
+                                                                          ],
+                                                                 "summary":  "Claim an unassigned NEW request (EMPLOYEE only, NEW -\u003e ACCEPTED)",
+                                                                 "operationId":  "assign",
+                                                                 "parameters":  [
+                                                                                    {
+                                                                                        "name":  "id",
+                                                                                        "in":  "path",
+                                                                                        "required":  true,
+                                                                                        "schema":  {
+                                                                                                       "type":  "integer",
+                                                                                                       "format":  "int64"
+                                                                                                   }
+                                                                                    }
+                                                                                ],
+                                                                 "responses":  {
+                                                                                   "200":  {
+                                                                                               "description":  "Request claimed and set to ACCEPTED",
+                                                                                               "content":  {
+                                                                                                               "*/*":  {
+                                                                                                                           "schema":  {
+                                                                                                                                          "$ref":  "#/components/schemas/ServiceRequestResponseDto"
+                                                                                                                                      }
+                                                                                                                       }
+                                                                                                           }
+                                                                                           },
+                                                                                   "403":  {
+                                                                                               "description":  "Only employees can claim requests",
+                                                                                               "content":  {
+                                                                                                               "*/*":  {
+                                                                                                                           "schema":  {
+                                                                                                                                          "$ref":  "#/components/schemas/ServiceRequestResponseDto"
+                                                                                                                                      }
+                                                                                                                       }
+                                                                                                           }
+                                                                                           },
+                                                                                   "409":  {
+                                                                                               "description":  "Request already claimed or optimistic lock conflict",
+                                                                                               "content":  {
+                                                                                                               "*/*":  {
+                                                                                                                           "schema":  {
+                                                                                                                                          "$ref":  "#/components/schemas/ServiceRequestResponseDto"
+                                                                                                                                      }
+                                                                                                                       }
+                                                                                                           }
+                                                                                           }
+                                                                               },
+                                                                 "security":  [
+                                                                                  {
+                                                                                      "bearerAuth":  [
+
+                                                                                                     ]
+                                                                                  }
+                                                                              ]
+                                                             }
+                                                },
+                  "/api/auth/register":  {
+                                             "post":  {
+                                                          "tags":  [
+                                                                       "Authentication"
+                                                                   ],
+                                                          "summary":  "Register a new citizen account",
+                                                          "operationId":  "register",
+                                                          "requestBody":  {
+                                                                              "content":  {
+                                                                                              "application/json":  {
+                                                                                                                       "schema":  {
+                                                                                                                                      "$ref":  "#/components/schemas/RegisterRequestDto"
+                                                                                                                                  }
+                                                                                                                   }
+                                                                                          },
+                                                                              "required":  true
+                                                                          },
+                                                          "responses":  {
+                                                                            "201":  {
+                                                                                        "description":  "Citizen registered",
+                                                                                        "content":  {
+                                                                                                        "*/*":  {
+                                                                                                                    "schema":  {
+                                                                                                                                   "$ref":  "#/components/schemas/UserProfileResponseDto"
+                                                                                                                               }
+                                                                                                                }
+                                                                                                    }
+                                                                                    },
+                                                                            "400":  {
+                                                                                        "description":  "Validation error",
+                                                                                        "content":  {
+                                                                                                        "*/*":  {
+                                                                                                                    "schema":  {
+                                                                                                                                   "$ref":  "#/components/schemas/UserProfileResponseDto"
+                                                                                                                               }
+                                                                                                                }
+                                                                                                    }
+                                                                                    },
+                                                                            "409":  {
+                                                                                        "description":  "Email already registered",
+                                                                                        "content":  {
+                                                                                                        "*/*":  {
+                                                                                                                    "schema":  {
+                                                                                                                                   "$ref":  "#/components/schemas/UserProfileResponseDto"
+                                                                                                                               }
+                                                                                                                }
+                                                                                                    }
+                                                                                    }
+                                                                        }
+                                                      }
+                                         },
+                  "/api/auth/login":  {
+                                          "post":  {
+                                                       "tags":  [
+                                                                    "Authentication"
+                                                                ],
+                                                       "summary":  "Authenticate user and issue short-lived Bearer JWT",
+                                                       "operationId":  "login",
+                                                       "requestBody":  {
+                                                                           "content":  {
+                                                                                           "application/json":  {
+                                                                                                                    "schema":  {
+                                                                                                                                   "$ref":  "#/components/schemas/LoginRequestDto"
+                                                                                                                               }
+                                                                                                                }
+                                                                                       },
+                                                                           "required":  true
+                                                                       },
+                                                       "responses":  {
+                                                                         "200":  {
+                                                                                     "description":  "Authenticated",
+                                                                                     "content":  {
+                                                                                                     "*/*":  {
+                                                                                                                 "schema":  {
+                                                                                                                                "$ref":  "#/components/schemas/LoginResponseDto"
+                                                                                                                            }
+                                                                                                             }
+                                                                                                 }
+                                                                                 },
+                                                                         "401":  {
+                                                                                     "description":  "Invalid credentials",
+                                                                                     "content":  {
+                                                                                                     "*/*":  {
+                                                                                                                 "schema":  {
+                                                                                                                                "$ref":  "#/components/schemas/LoginResponseDto"
+                                                                                                                            }
+                                                                                                             }
+                                                                                                 }
+                                                                                 }
+                                                                     }
+                                                   }
+                                      },
+                  "/api/requests/{id}/status":  {
+                                                    "patch":  {
+                                                                  "tags":  [
+                                                                               "Service Requests"
+                                                                           ],
+                                                                  "summary":  "Update status of an assigned request (assigned EMPLOYEE only)",
+                                                                  "operationId":  "updateStatus",
+                                                                  "parameters":  [
+                                                                                     {
+                                                                                         "name":  "id",
+                                                                                         "in":  "path",
+                                                                                         "required":  true,
+                                                                                         "schema":  {
+                                                                                                        "type":  "integer",
+                                                                                                        "format":  "int64"
+                                                                                                    }
+                                                                                     }
+                                                                                 ],
+                                                                  "requestBody":  {
+                                                                                      "content":  {
+                                                                                                      "application/json":  {
+                                                                                                                               "schema":  {
+                                                                                                                                              "$ref":  "#/components/schemas/UpdateStatusRequestDto"
+                                                                                                                                          }
+                                                                                                                           }
+                                                                                                  },
+                                                                                      "required":  true
+                                                                                  },
+                                                                  "responses":  {
+                                                                                    "200":  {
+                                                                                                "description":  "Status updated",
+                                                                                                "content":  {
+                                                                                                                "*/*":  {
+                                                                                                                            "schema":  {
+                                                                                                                                           "$ref":  "#/components/schemas/ServiceRequestResponseDto"
+                                                                                                                                       }
+                                                                                                                        }
+                                                                                                            }
+                                                                                            },
+                                                                                    "400":  {
+                                                                                                "description":  "Missing resolutionNote for REJECTED or invalid payload",
+                                                                                                "content":  {
+                                                                                                                "*/*":  {
+                                                                                                                            "schema":  {
+                                                                                                                                           "$ref":  "#/components/schemas/ServiceRequestResponseDto"
+                                                                                                                                       }
+                                                                                                                        }
+                                                                                                            }
+                                                                                            },
+                                                                                    "403":  {
+                                                                                                "description":  "Not the assigned employee",
+                                                                                                "content":  {
+                                                                                                                "*/*":  {
+                                                                                                                            "schema":  {
+                                                                                                                                           "$ref":  "#/components/schemas/ServiceRequestResponseDto"
+                                                                                                                                       }
+                                                                                                                        }
+                                                                                                            }
+                                                                                            },
+                                                                                    "409":  {
+                                                                                                "description":  "Invalid status transition or conflict",
+                                                                                                "content":  {
+                                                                                                                "*/*":  {
+                                                                                                                            "schema":  {
+                                                                                                                                           "$ref":  "#/components/schemas/ServiceRequestResponseDto"
+                                                                                                                                       }
+                                                                                                                        }
+                                                                                                            }
+                                                                                            }
+                                                                                },
+                                                                  "security":  [
+                                                                                   {
+                                                                                       "bearerAuth":  [
+
+                                                                                                      ]
+                                                                                   }
+                                                                               ]
+                                                              }
+                                                },
+                  "/api/requests/{id}/priority":  {
+                                                      "patch":  {
+                                                                    "tags":  [
+                                                                                 "Service Requests"
+                                                                             ],
+                                                                    "summary":  "Set or update priority of an active request (EMPLOYEE only)",
+                                                                    "operationId":  "updatePriority",
+                                                                    "parameters":  [
+                                                                                       {
+                                                                                           "name":  "id",
+                                                                                           "in":  "path",
+                                                                                           "required":  true,
+                                                                                           "schema":  {
+                                                                                                          "type":  "integer",
+                                                                                                          "format":  "int64"
+                                                                                                      }
+                                                                                       }
+                                                                                   ],
+                                                                    "requestBody":  {
+                                                                                        "content":  {
+                                                                                                        "application/json":  {
+                                                                                                                                 "schema":  {
+                                                                                                                                                "$ref":  "#/components/schemas/UpdatePriorityRequestDto"
+                                                                                                                                            }
+                                                                                                                             }
+                                                                                                    },
+                                                                                        "required":  true
+                                                                                    },
+                                                                    "responses":  {
+                                                                                      "200":  {
+                                                                                                  "description":  "Priority updated",
+                                                                                                  "content":  {
+                                                                                                                  "*/*":  {
+                                                                                                                              "schema":  {
+                                                                                                                                             "$ref":  "#/components/schemas/ServiceRequestResponseDto"
+                                                                                                                                         }
+                                                                                                                          }
+                                                                                                              }
+                                                                                              },
+                                                                                      "403":  {
+                                                                                                  "description":  "Only employees can change priority",
+                                                                                                  "content":  {
+                                                                                                                  "*/*":  {
+                                                                                                                              "schema":  {
+                                                                                                                                             "$ref":  "#/components/schemas/ServiceRequestResponseDto"
+                                                                                                                                         }
+                                                                                                                          }
+                                                                                                              }
+                                                                                              },
+                                                                                      "409":  {
+                                                                                                  "description":  "Closed requests cannot change priority",
+                                                                                                  "content":  {
+                                                                                                                  "*/*":  {
+                                                                                                                              "schema":  {
+                                                                                                                                             "$ref":  "#/components/schemas/ServiceRequestResponseDto"
+                                                                                                                                         }
+                                                                                                                          }
+                                                                                                              }
+                                                                                              }
+                                                                                  },
+                                                                    "security":  [
+                                                                                     {
+                                                                                         "bearerAuth":  [
+
+                                                                                                        ]
+                                                                                     }
+                                                                                 ]
+                                                                }
+                                                  },
+                  "/api/requests/{id}/history":  {
+                                                     "get":  {
+                                                                 "tags":  [
+                                                                              "Service Requests"
+                                                                          ],
+                                                                 "summary":  "Get status change history timeline for a service request",
+                                                                 "operationId":  "getHistory",
+                                                                 "parameters":  [
+                                                                                    {
+                                                                                        "name":  "id",
+                                                                                        "in":  "path",
+                                                                                        "required":  true,
+                                                                                        "schema":  {
+                                                                                                       "type":  "integer",
+                                                                                                       "format":  "int64"
+                                                                                                   }
+                                                                                    }
+                                                                                ],
+                                                                 "responses":  {
+                                                                                   "200":  {
+                                                                                               "description":  "Status history list",
+                                                                                               "content":  {
+                                                                                                               "*/*":  {
+                                                                                                                           "schema":  {
+                                                                                                                                          "type":  "array",
+                                                                                                                                          "items":  {
+                                                                                                                                                        "$ref":  "#/components/schemas/RequestStatusHistoryResponseDto"
+                                                                                                                                                    }
+                                                                                                                                      }
+                                                                                                                       }
+                                                                                                           }
+                                                                                           },
+                                                                                   "403":  {
+                                                                                               "description":  "Not authorized to view this request history",
+                                                                                               "content":  {
+                                                                                                               "*/*":  {
+                                                                                                                           "schema":  {
+                                                                                                                                          "type":  "array",
+                                                                                                                                          "items":  {
+                                                                                                                                                        "$ref":  "#/components/schemas/RequestStatusHistoryResponseDto"
+                                                                                                                                                    }
+                                                                                                                                      }
+                                                                                                                       }
+                                                                                                           }
+                                                                                           },
+                                                                                   "404":  {
+                                                                                               "description":  "Request not found",
+                                                                                               "content":  {
+                                                                                                               "*/*":  {
+                                                                                                                           "schema":  {
+                                                                                                                                          "type":  "array",
+                                                                                                                                          "items":  {
+                                                                                                                                                        "$ref":  "#/components/schemas/RequestStatusHistoryResponseDto"
+                                                                                                                                                    }
+                                                                                                                                      }
+                                                                                                                       }
+                                                                                                           }
+                                                                                           }
+                                                                               },
+                                                                 "security":  [
+                                                                                  {
+                                                                                      "bearerAuth":  [
+
+                                                                                                     ]
+                                                                                  }
+                                                                              ]
+                                                             }
+                                                 },
+                  "/api/requests/stats":  {
+                                              "get":  {
+                                                          "tags":  [
+                                                                       "Service Requests"
+                                                                   ],
+                                                          "summary":  "Get aggregated dashboard statistics by status and category (EMPLOYEE only)",
+                                                          "operationId":  "getStaffStats",
+                                                          "responses":  {
+                                                                            "200":  {
+                                                                                        "description":  "Aggregated statistics",
+                                                                                        "content":  {
+                                                                                                        "*/*":  {
+                                                                                                                    "schema":  {
+                                                                                                                                   "$ref":  "#/components/schemas/StaffDashboardStatsResponseDto"
+                                                                                                                               }
+                                                                                                                }
+                                                                                                    }
+                                                                                    },
+                                                                            "403":  {
+                                                                                        "description":  "Citizens cannot access staff statistics",
+                                                                                        "content":  {
+                                                                                                        "*/*":  {
+                                                                                                                    "schema":  {
+                                                                                                                                   "$ref":  "#/components/schemas/StaffDashboardStatsResponseDto"
+                                                                                                                               }
+                                                                                                                }
+                                                                                                    }
+                                                                                    }
+                                                                        },
+                                                          "security":  [
+                                                                           {
+                                                                               "bearerAuth":  [
+
+                                                                                              ]
+                                                                           }
+                                                                       ]
+                                                      }
+                                          },
+                  "/api/requests/export":  {
+                                               "get":  {
+                                                           "tags":  [
+                                                                        "Service Requests"
+                                                                    ],
+                                                           "summary":  "Export filtered service requests as UTF-8 CSV (EMPLOYEE only)",
+                                                           "operationId":  "exportCsv",
+                                                           "parameters":  [
+                                                                              {
+                                                                                  "name":  "criteria",
+                                                                                  "in":  "query",
+                                                                                  "required":  true,
+                                                                                  "schema":  {
+                                                                                                 "$ref":  "#/components/schemas/ServiceRequestSearchCriteria"
+                                                                                             }
+                                                                              },
+                                                                              {
+                                                                                  "name":  "sort",
+                                                                                  "in":  "query",
+                                                                                  "required":  false,
+                                                                                  "schema":  {
+                                                                                                 "type":  "string",
+                                                                                                 "default":  "createdAt,desc"
+                                                                                             }
+                                                                              }
+                                                                          ],
+                                                           "responses":  {
+                                                                             "200":  {
+                                                                                         "description":  "CSV file attachment",
+                                                                                         "content":  {
+                                                                                                         "*/*":  {
+                                                                                                                     "schema":  {
+                                                                                                                                    "type":  "string",
+                                                                                                                                    "format":  "byte"
+                                                                                                                                }
+                                                                                                                 }
+                                                                                                     }
+                                                                                     },
+                                                                             "403":  {
+                                                                                         "description":  "Citizens cannot export requests",
+                                                                                         "content":  {
+                                                                                                         "*/*":  {
+                                                                                                                     "schema":  {
+                                                                                                                                    "type":  "string",
+                                                                                                                                    "format":  "byte"
+                                                                                                                                }
+                                                                                                                 }
+                                                                                                     }
+                                                                                     }
+                                                                         },
+                                                           "security":  [
+                                                                            {
+                                                                                "bearerAuth":  [
+
+                                                                                               ]
+                                                                            }
+                                                                        ]
+                                                       }
+                                           },
+                  "/api/me":  {
+                                  "get":  {
+                                              "tags":  [
+                                                           "Users"
+                                                       ],
+                                              "summary":  "Get current user profile",
+                                              "operationId":  "getMe",
+                                              "responses":  {
+                                                                "200":  {
+                                                                            "description":  "OK",
+                                                                            "content":  {
+                                                                                            "*/*":  {
+                                                                                                        "schema":  {
+                                                                                                                       "$ref":  "#/components/schemas/UserProfileResponseDto"
+                                                                                                                   }
+                                                                                                    }
+                                                                                        }
+                                                                        }
+                                                            },
+                                              "security":  [
+                                                               {
+                                                                   "bearerAuth":  [
+
+                                                                                  ]
+                                                               }
+                                                           ]
+                                          }
+                              },
+                  "/api/districts":  {
+                                         "get":  {
+                                                     "tags":  [
+                                                                  "Catalogs"
+                                                              ],
+                                                     "summary":  "List city districts",
+                                                     "operationId":  "getDistricts",
+                                                     "responses":  {
+                                                                       "200":  {
+                                                                                   "description":  "OK",
+                                                                                   "content":  {
+                                                                                                   "*/*":  {
+                                                                                                               "schema":  {
+                                                                                                                              "type":  "array",
+                                                                                                                              "items":  {
+                                                                                                                                            "$ref":  "#/components/schemas/CatalogItemResponseDto"
+                                                                                                                                        }
+                                                                                                                          }
+                                                                                                           }
+                                                                                               }
+                                                                               }
+                                                                   },
+                                                     "security":  [
+                                                                      {
+                                                                          "bearerAuth":  [
+
+                                                                                         ]
+                                                                      }
+                                                                  ]
+                                                 }
+                                     },
+                  "/api/categories":  {
+                                          "get":  {
+                                                      "tags":  [
+                                                                   "Catalogs"
+                                                               ],
+                                                      "summary":  "List service categories",
+                                                      "operationId":  "getCategories",
+                                                      "responses":  {
+                                                                        "200":  {
+                                                                                    "description":  "OK",
+                                                                                    "content":  {
+                                                                                                    "*/*":  {
+                                                                                                                "schema":  {
+                                                                                                                               "type":  "array",
+                                                                                                                               "items":  {
+                                                                                                                                             "$ref":  "#/components/schemas/CatalogItemResponseDto"
+                                                                                                                                         }
+                                                                                                                           }
+                                                                                                            }
+                                                                                                }
+                                                                                }
+                                                                    },
+                                                      "security":  [
+                                                                       {
+                                                                           "bearerAuth":  [
+
+                                                                                          ]
+                                                                       }
+                                                                   ]
+                                                  }
+                                      }
+              },
+    "components":  {
+                       "schemas":  {
+                                       "UpdateServiceRequestDto":  {
+                                                                       "type":  "object",
+                                                                       "properties":  {
+                                                                                          "title":  {
+                                                                                                        "type":  "string",
+                                                                                                        "example":  "ÐÐµ ÑÐ°Ð±Ð¾ÑÐ°ÐµÑ ÑÐ¾Ð½Ð°ÑÑ Ñ Ð¿Ð¾Ð´ÑÐµÐ·Ð´Ð°",
+                                                                                                        "maxLength":  120,
+                                                                                                        "minLength":  5
+                                                                                                    },
+                                                                                          "description":  {
+                                                                                                              "type":  "string",
+                                                                                                              "example":  "Ð£Ð»Ð¸ÑÐ½ÑÐ¹ ÑÐ¾Ð½Ð°ÑÑ Ð²Ð¾Ð·Ð»Ðµ Ð²ÑÐ¾ÑÐ¾Ð³Ð¾ Ð¿Ð¾Ð´ÑÐµÐ·Ð´Ð° Ð½Ðµ Ð²ÐºÐ»ÑÑÐ°ÐµÑÑÑ Ð²ÐµÑÐµÑÐ¾Ð¼.",
+                                                                                                              "maxLength":  2000,
+                                                                                                              "minLength":  10
+                                                                                                          },
+                                                                                          "address":  {
+                                                                                                          "type":  "string",
+                                                                                                          "example":  "ÑÐ». ÐÑÐ¸Ð¼ÐµÑÐ½Ð°Ñ, 12, Ð¿Ð¾Ð´ÑÐµÐ·Ð´ 2",
+                                                                                                          "maxLength":  200,
+                                                                                                          "minLength":  5
+                                                                                                      },
+                                                                                          "categoryId":  {
+                                                                                                             "type":  "integer",
+                                                                                                             "format":  "int64",
+                                                                                                             "example":  2
+                                                                                                         },
+                                                                                          "districtId":  {
+                                                                                                             "type":  "integer",
+                                                                                                             "format":  "int64",
+                                                                                                             "example":  1
+                                                                                                         }
+                                                                                      },
+                                                                       "required":  [
+                                                                                        "categoryId",
+                                                                                        "districtId"
+                                                                                    ]
+                                                                   },
+                                       "ServiceRequestResponseDto":  {
+                                                                         "type":  "object",
+                                                                         "properties":  {
+                                                                                            "id":  {
+                                                                                                       "type":  "integer",
+                                                                                                       "format":  "int64"
+                                                                                                   },
+                                                                                            "title":  {
+                                                                                                          "type":  "string"
+                                                                                                      },
+                                                                                            "description":  {
+                                                                                                                "type":  "string"
+                                                                                                            },
+                                                                                            "address":  {
+                                                                                                            "type":  "string"
+                                                                                                        },
+                                                                                            "categoryId":  {
+                                                                                                               "type":  "integer",
+                                                                                                               "format":  "int64"
+                                                                                                           },
+                                                                                            "categoryName":  {
+                                                                                                                 "type":  "string"
+                                                                                                             },
+                                                                                            "districtId":  {
+                                                                                                               "type":  "integer",
+                                                                                                               "format":  "int64"
+                                                                                                           },
+                                                                                            "districtName":  {
+                                                                                                                 "type":  "string"
+                                                                                                             },
+                                                                                            "status":  {
+                                                                                                           "type":  "string",
+                                                                                                           "enum":  [
+                                                                                                                        "NEW",
+                                                                                                                        "ACCEPTED",
+                                                                                                                        "IN_PROGRESS",
+                                                                                                                        "RESOLVED",
+                                                                                                                        "REJECTED"
+                                                                                                                    ]
+                                                                                                       },
+                                                                                            "priority":  {
+                                                                                                             "type":  "string",
+                                                                                                             "enum":  [
+                                                                                                                          "LOW",
+                                                                                                                          "MEDIUM",
+                                                                                                                          "HIGH",
+                                                                                                                          "CRITICAL"
+                                                                                                                      ]
+                                                                                                         },
+                                                                                            "citizen":  {
+                                                                                                            "$ref":  "#/components/schemas/UserSummaryDto"
+                                                                                                        },
+                                                                                            "employee":  {
+                                                                                                             "$ref":  "#/components/schemas/UserSummaryDto"
+                                                                                                         },
+                                                                                            "hasAttachment":  {
+                                                                                                                  "type":  "boolean"
+                                                                                                              },
+                                                                                            "resolutionNote":  {
+                                                                                                                   "type":  "string"
+                                                                                                               },
+                                                                                            "createdAt":  {
+                                                                                                              "type":  "string",
+                                                                                                              "format":  "date-time"
+                                                                                                          },
+                                                                                            "updatedAt":  {
+                                                                                                              "type":  "string",
+                                                                                                              "format":  "date-time"
+                                                                                                          }
+                                                                                        }
+                                                                     },
+                                       "UserSummaryDto":  {
+                                                              "type":  "object",
+                                                              "properties":  {
+                                                                                 "id":  {
+                                                                                            "type":  "integer",
+                                                                                            "format":  "int64"
+                                                                                        },
+                                                                                 "name":  {
+                                                                                              "type":  "string"
+                                                                                          },
+                                                                                 "email":  {
+                                                                                               "type":  "string"
+                                                                                           }
+                                                                             }
+                                                          },
+                                       "CreateServiceRequestDto":  {
+                                                                       "type":  "object",
+                                                                       "properties":  {
+                                                                                          "title":  {
+                                                                                                        "type":  "string",
+                                                                                                        "example":  "ÐÐµ ÑÐ°Ð±Ð¾ÑÐ°ÐµÑ ÑÐ¾Ð½Ð°ÑÑ",
+                                                                                                        "maxLength":  120,
+                                                                                                        "minLength":  5
+                                                                                                    },
+                                                                                          "description":  {
+                                                                                                              "type":  "string",
+                                                                                                              "example":  "Ð£Ð»Ð¸ÑÐ½ÑÐ¹ ÑÐ¾Ð½Ð°ÑÑ Ð½Ðµ Ð²ÐºÐ»ÑÑÐ°ÐµÑÑÑ Ð²ÐµÑÐµÑÐ¾Ð¼ ÑÐ¶Ðµ ÑÑÐ¸ Ð´Ð½Ñ.",
+                                                                                                              "maxLength":  2000,
+                                                                                                              "minLength":  10
+                                                                                                          },
+                                                                                          "address":  {
+                                                                                                          "type":  "string",
+                                                                                                          "example":  "ÑÐ». ÐÑÐ¸Ð¼ÐµÑÐ½Ð°Ñ, 12",
+                                                                                                          "maxLength":  200,
+                                                                                                          "minLength":  5
+                                                                                                      },
+                                                                                          "categoryId":  {
+                                                                                                             "type":  "integer",
+                                                                                                             "format":  "int64",
+                                                                                                             "example":  2
+                                                                                                         },
+                                                                                          "districtId":  {
+                                                                                                             "type":  "integer",
+                                                                                                             "format":  "int64",
+                                                                                                             "example":  1
+                                                                                                         }
+                                                                                      },
+                                                                       "required":  [
+                                                                                        "categoryId",
+                                                                                        "districtId"
+                                                                                    ]
+                                                                   },
+                                       "AttachmentResponseDto":  {
+                                                                     "type":  "object",
+                                                                     "properties":  {
+                                                                                        "id":  {
+                                                                                                   "type":  "integer",
+                                                                                                   "format":  "int64"
+                                                                                               },
+                                                                                        "requestId":  {
+                                                                                                          "type":  "integer",
+                                                                                                          "format":  "int64"
+                                                                                                      },
+                                                                                        "originalName":  {
+                                                                                                             "type":  "string"
+                                                                                                         },
+                                                                                        "mimeType":  {
+                                                                                                         "type":  "string"
+                                                                                                     },
+                                                                                        "sizeBytes":  {
+                                                                                                          "type":  "integer",
+                                                                                                          "format":  "int64"
+                                                                                                      }
+                                                                                    }
+                                                                 },
+                                       "RegisterRequestDto":  {
+                                                                  "type":  "object",
+                                                                  "properties":  {
+                                                                                     "name":  {
+                                                                                                  "type":  "string",
+                                                                                                  "example":  "Amina Nurlan",
+                                                                                                  "maxLength":  100,
+                                                                                                  "minLength":  2
+                                                                                              },
+                                                                                     "email":  {
+                                                                                                   "type":  "string",
+                                                                                                   "example":  "amina@cityfix.local",
+                                                                                                   "maxLength":  255,
+                                                                                                   "minLength":  0
+                                                                                               },
+                                                                                     "password":  {
+                                                                                                      "type":  "string",
+                                                                                                      "example":  "StrongPass123!",
+                                                                                                      "maxLength":  100,
+                                                                                                      "minLength":  8
+                                                                                                  }
+                                                                                 }
+                                                              },
+                                       "UserProfileResponseDto":  {
+                                                                      "type":  "object",
+                                                                      "properties":  {
+                                                                                         "id":  {
+                                                                                                    "type":  "integer",
+                                                                                                    "format":  "int64"
+                                                                                                },
+                                                                                         "name":  {
+                                                                                                      "type":  "string"
+                                                                                                  },
+                                                                                         "email":  {
+                                                                                                       "type":  "string"
+                                                                                                   },
+                                                                                         "role":  {
+                                                                                                      "type":  "string",
+                                                                                                      "enum":  [
+                                                                                                                   "CITIZEN",
+                                                                                                                   "EMPLOYEE"
+                                                                                                               ]
+                                                                                                  },
+                                                                                         "createdAt":  {
+                                                                                                           "type":  "string",
+                                                                                                           "format":  "date-time"
+                                                                                                       }
+                                                                                     }
+                                                                  },
+                                       "LoginRequestDto":  {
+                                                               "type":  "object",
+                                                               "properties":  {
+                                                                                  "email":  {
+                                                                                                "type":  "string",
+                                                                                                "example":  "amina@cityfix.local",
+                                                                                                "minLength":  1
+                                                                                            },
+                                                                                  "password":  {
+                                                                                                   "type":  "string",
+                                                                                                   "example":  "StrongPass123!",
+                                                                                                   "minLength":  1
+                                                                                               }
+                                                                              }
+                                                           },
+                                       "LoginResponseDto":  {
+                                                                "type":  "object",
+                                                                "properties":  {
+                                                                                   "accessToken":  {
+                                                                                                       "type":  "string"
+                                                                                                   },
+                                                                                   "tokenType":  {
+                                                                                                     "type":  "string"
+                                                                                                 },
+                                                                                   "expiresInSeconds":  {
+                                                                                                            "type":  "integer",
+                                                                                                            "format":  "int64"
+                                                                                                        },
+                                                                                   "user":  {
+                                                                                                "$ref":  "#/components/schemas/UserProfileResponseDto"
+                                                                                            }
+                                                                               }
+                                                            },
+                                       "UpdateStatusRequestDto":  {
+                                                                      "type":  "object",
+                                                                      "properties":  {
+                                                                                         "status":  {
+                                                                                                        "type":  "string",
+                                                                                                        "enum":  [
+                                                                                                                     "NEW",
+                                                                                                                     "ACCEPTED",
+                                                                                                                     "IN_PROGRESS",
+                                                                                                                     "RESOLVED",
+                                                                                                                     "REJECTED"
+                                                                                                                 ],
+                                                                                                        "example":  "IN_PROGRESS"
+                                                                                                    },
+                                                                                         "resolutionNote":  {
+                                                                                                                "type":  "string",
+                                                                                                                "example":  "Duplicate request already addressed",
+                                                                                                                "maxLength":  1000,
+                                                                                                                "minLength":  0
+                                                                                                            }
+                                                                                     },
+                                                                      "required":  [
+                                                                                       "status"
+                                                                                   ]
+                                                                  },
+                                       "UpdatePriorityRequestDto":  {
+                                                                        "type":  "object",
+                                                                        "properties":  {
+                                                                                           "priority":  {
+                                                                                                            "type":  "string",
+                                                                                                            "enum":  [
+                                                                                                                         "LOW",
+                                                                                                                         "MEDIUM",
+                                                                                                                         "HIGH",
+                                                                                                                         "CRITICAL"
+                                                                                                                     ],
+                                                                                                            "example":  "HIGH"
+                                                                                                        }
+                                                                                       },
+                                                                        "required":  [
+                                                                                         "priority"
+                                                                                     ]
+                                                                    },
+                                       "ServiceRequestSearchCriteria":  {
+                                                                            "type":  "object",
+                                                                            "properties":  {
+                                                                                               "status":  {
+                                                                                                              "type":  "string",
+                                                                                                              "enum":  [
+                                                                                                                           "NEW",
+                                                                                                                           "ACCEPTED",
+                                                                                                                           "IN_PROGRESS",
+                                                                                                                           "RESOLVED",
+                                                                                                                           "REJECTED"
+                                                                                                                       ]
+                                                                                                          },
+                                                                                               "priority":  {
+                                                                                                                "type":  "string",
+                                                                                                                "enum":  [
+                                                                                                                             "LOW",
+                                                                                                                             "MEDIUM",
+                                                                                                                             "HIGH",
+                                                                                                                             "CRITICAL"
+                                                                                                                         ]
+                                                                                                            },
+                                                                                               "districtId":  {
+                                                                                                                  "type":  "integer",
+                                                                                                                  "format":  "int64"
+                                                                                                              },
+                                                                                               "categoryId":  {
+                                                                                                                  "type":  "integer",
+                                                                                                                  "format":  "int64"
+                                                                                                              },
+                                                                                               "search":  {
+                                                                                                              "type":  "string"
+                                                                                                          }
+                                                                                           }
+                                                                        },
+                                       "PageResponseDtoServiceRequestResponseDto":  {
+                                                                                        "type":  "object",
+                                                                                        "properties":  {
+                                                                                                           "items":  {
+                                                                                                                         "type":  "array",
+                                                                                                                         "items":  {
+                                                                                                                                       "$ref":  "#/components/schemas/ServiceRequestResponseDto"
+                                                                                                                                   }
+                                                                                                                     },
+                                                                                                           "page":  {
+                                                                                                                        "type":  "integer",
+                                                                                                                        "format":  "int32"
+                                                                                                                    },
+                                                                                                           "size":  {
+                                                                                                                        "type":  "integer",
+                                                                                                                        "format":  "int32"
+                                                                                                                    },
+                                                                                                           "totalElements":  {
+                                                                                                                                 "type":  "integer",
+                                                                                                                                 "format":  "int64"
+                                                                                                                             },
+                                                                                                           "totalPages":  {
+                                                                                                                              "type":  "integer",
+                                                                                                                              "format":  "int32"
+                                                                                                                          }
+                                                                                                       }
+                                                                                    },
+                                       "RequestStatusHistoryResponseDto":  {
+                                                                               "type":  "object",
+                                                                               "properties":  {
+                                                                                                  "id":  {
+                                                                                                             "type":  "integer",
+                                                                                                             "format":  "int64"
+                                                                                                         },
+                                                                                                  "requestId":  {
+                                                                                                                    "type":  "integer",
+                                                                                                                    "format":  "int64"
+                                                                                                                },
+                                                                                                  "oldStatus":  {
+                                                                                                                    "type":  "string",
+                                                                                                                    "enum":  [
+                                                                                                                                 "NEW",
+                                                                                                                                 "ACCEPTED",
+                                                                                                                                 "IN_PROGRESS",
+                                                                                                                                 "RESOLVED",
+                                                                                                                                 "REJECTED"
+                                                                                                                             ]
+                                                                                                                },
+                                                                                                  "newStatus":  {
+                                                                                                                    "type":  "string",
+                                                                                                                    "enum":  [
+                                                                                                                                 "NEW",
+                                                                                                                                 "ACCEPTED",
+                                                                                                                                 "IN_PROGRESS",
+                                                                                                                                 "RESOLVED",
+                                                                                                                                 "REJECTED"
+                                                                                                                             ]
+                                                                                                                },
+                                                                                                  "changedBy":  {
+                                                                                                                    "$ref":  "#/components/schemas/UserSummaryDto"
+                                                                                                                },
+                                                                                                  "changedByRole":  {
+                                                                                                                        "type":  "string",
+                                                                                                                        "enum":  [
+                                                                                                                                     "CITIZEN",
+                                                                                                                                     "EMPLOYEE"
+                                                                                                                                 ]
+                                                                                                                    },
+                                                                                                  "comment":  {
+                                                                                                                  "type":  "string"
+                                                                                                              },
+                                                                                                  "createdAt":  {
+                                                                                                                    "type":  "string",
+                                                                                                                    "format":  "date-time"
+                                                                                                                }
+                                                                                              }
+                                                                           },
+                                       "CategoryStatDto":  {
+                                                               "type":  "object",
+                                                               "properties":  {
+                                                                                  "categoryId":  {
+                                                                                                     "type":  "integer",
+                                                                                                     "format":  "int64"
+                                                                                                 },
+                                                                                  "categoryName":  {
+                                                                                                       "type":  "string"
+                                                                                                   },
+                                                                                  "count":  {
+                                                                                                "type":  "integer",
+                                                                                                "format":  "int64"
+                                                                                            }
+                                                                              }
+                                                           },
+                                       "StaffDashboardStatsResponseDto":  {
+                                                                              "type":  "object",
+                                                                              "properties":  {
+                                                                                                 "totalRequests":  {
+                                                                                                                       "type":  "integer",
+                                                                                                                       "format":  "int64"
+                                                                                                                   },
+                                                                                                 "newCount":  {
+                                                                                                                  "type":  "integer",
+                                                                                                                  "format":  "int64"
+                                                                                                              },
+                                                                                                 "inProcessingCount":  {
+                                                                                                                           "type":  "integer",
+                                                                                                                           "format":  "int64"
+                                                                                                                       },
+                                                                                                 "acceptedCount":  {
+                                                                                                                       "type":  "integer",
+                                                                                                                       "format":  "int64"
+                                                                                                                   },
+                                                                                                 "inProgressCount":  {
+                                                                                                                         "type":  "integer",
+                                                                                                                         "format":  "int64"
+                                                                                                                     },
+                                                                                                 "resolvedCount":  {
+                                                                                                                       "type":  "integer",
+                                                                                                                       "format":  "int64"
+                                                                                                                   },
+                                                                                                 "rejectedCount":  {
+                                                                                                                       "type":  "integer",
+                                                                                                                       "format":  "int64"
+                                                                                                                   },
+                                                                                                 "byCategory":  {
+                                                                                                                    "type":  "array",
+                                                                                                                    "items":  {
+                                                                                                                                  "$ref":  "#/components/schemas/CategoryStatDto"
+                                                                                                                              }
+                                                                                                                }
+                                                                                             }
+                                                                          },
+                                       "CatalogItemResponseDto":  {
+                                                                      "type":  "object",
+                                                                      "properties":  {
+                                                                                         "id":  {
+                                                                                                    "type":  "integer",
+                                                                                                    "format":  "int64"
+                                                                                                },
+                                                                                         "name":  {
+                                                                                                      "type":  "string"
+                                                                                                  }
+                                                                                     }
+                                                                  }
+                                   },
+                       "securitySchemes":  {
+                                               "bearerAuth":  {
+                                                                  "type":  "http",
+                                                                  "description":  "Short-lived JWT obtained from POST /api/auth/login",
+                                                                  "scheme":  "bearer",
+                                                                  "bearerFormat":  "JWT"
+                                                              }
+                                           }
+                   }
+}
