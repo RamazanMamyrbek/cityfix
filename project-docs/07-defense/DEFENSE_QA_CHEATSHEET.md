@@ -13,8 +13,8 @@ cd backend
 ```
 Что показать:
 - `checkstyle:check` — **0 нарушений**;
-- `Tests run: 38, Failures: 0, Errors: 0, Skipped: 0`;
-- Дополнительно открыть в браузере зелёный прогон GitHub Actions: `https://github.com/RamazanMamyrbek/cityfix/actions/runs/48077445602`.
+- `Tests run: 42, Failures: 0, Errors: 0, Skipped: 0`;
+- Дополнительно открыть в браузере зелёный прогон GitHub Actions.
 
 ### 2. Объяснить один защищённый API-эндпоинт
 Удобнее всего показать `PATCH /api/requests/{id}/status` (`ServiceRequestController.java` + `ServiceRequestServiceImpl.java`):
@@ -78,6 +78,9 @@ docker exec -it cityfix-postgres psql -U cityfix -d cityfix -c "\d service_reque
 
 **В: Зачем нужна защита от формул в CSV-экспорте?**
 О: Если пользователь введёт в заголовок заявки `=CMD|...` или `+SUM(...)`, Excel может выполнить это как формулу при открытии отчёта (CSV Formula Injection). В `ServiceRequestCsvExporter` значения, начинающиеся с `=`, `+`, `-`, `@`, `\t`, `\r`, экранируются ведущим апострофом `'`.
+
+**В: Как гарантируется, что в системе может быть только один администратор?**
+О: На двух уровнях: в `AdminUserServiceImpl` запрещено создавать или назначать роль `ADMIN` (`409 Conflict`), а в PostgreSQL (миграция `V7`) создан частичный уникальный индекс `CREATE UNIQUE INDEX uq_users_single_admin ON users (role) WHERE role = 'ADMIN'`. Даже при прямом запросе в БД второго администратора вставить нельзя — это проверено в `AdminUsersIntegrationTest`.
 
 **В: Почему вы не добавили Kafka, Redis или MinIO?**
 О: Для текущей нагрузки они не нужны и только усложнили бы развёртывание и отладку. В отчёте и ADR описано, при каких условиях их стоит подключать в будущем (Outbox/брокер для гарантированной доставки писем, Redis для кеша справочников, S3/MinIO для хранения фото в кластере).

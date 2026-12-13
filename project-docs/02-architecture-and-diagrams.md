@@ -8,6 +8,7 @@
 flowchart LR
     Citizen["Житель (CITIZEN)<br/>Браузер"] -->|"HTTPS / HTTP<br/>(React SPA)"| CityFix["Портал CityFix<br/>Frontend + Backend + PostgreSQL"]
     Employee["Сотрудник службы (EMPLOYEE)<br/>Браузер"] -->|"HTTPS / HTTP<br/>(React SPA)"| CityFix
+    Admin["Администратор (ADMIN, 1 шт.)<br/>Браузер"] -->|"HTTPS / HTTP<br/>(/admin)"| CityFix
     CityFix -->|"SMTP (порт 1025)<br/>Асинхронные уведомления"| Mailpit["Mailpit<br/>(SMTP + Web UI :8025)"]
     CityFix -->|"Чтение / запись фото"| Disk["Локальный Docker volume<br/>/data/uploads"]
 ```
@@ -21,10 +22,10 @@ Backend построен как **модульный монолит** на Sprin
 ```mermaid
 flowchart TB
     subgraph Client["Frontend — React 19 + TypeScript + Vite (Nginx :3000)"]
-        Router["React Router (6 маршрутов)"]
+        Router["React Router (7 маршрутов)"]
         AuthCtx["AuthContext<br/>(JWT только в памяти)"]
         ApiClient["apiClient.ts<br/>(fetch + Bearer + единые ошибки)"]
-        Pages["Страницы:<br/>Login, Register, MyRequests,<br/>NewRequest, RequestDetail, StaffQueue"]
+        Pages["Страницы:<br/>Login, Register, MyRequests,<br/>NewRequest, RequestDetail,<br/>StaffQueue, AdminUsers"]
         Components["Компоненты:<br/>StaffDashboard, StatusBadge,<br/>PriorityBadge, Layout, RouteGuards"]
         Router --> Pages
         Pages --> Components
@@ -52,7 +53,7 @@ flowchart TB
     end
 
     subgraph Infra["Хранение и инфраструктура"]
-        PG[("PostgreSQL 16<br/>Flyway V1–V6")]
+        PG[("PostgreSQL 16<br/>Flyway V1–V7")]
         Vol[("Docker Volume<br/>/data/uploads")]
         MP["Mailpit SMTP :1025"]
     end
@@ -87,7 +88,7 @@ flowchart TB
 
 ---
 
-## 2.4. Модель данных (ER-диаграмма, миграции Flyway V1–V6)
+## 2.4. Модель данных (ER-диаграмма, миграции Flyway V1–V7)
 
 База данных состоит из **6 таблиц** со строгими внешними ключами, `CHECK`-ограничениями и индексами:
 
@@ -103,10 +104,10 @@ erDiagram
 
     USERS {
         bigint id PK
-        varchar full_name
+        varchar name
         varchar email UK
         varchar password_hash
-        varchar role "CITIZEN | EMPLOYEE"
+        varchar role "CITIZEN | EMPLOYEE | ADMIN (1)"
         timestamptz created_at
     }
 
@@ -167,6 +168,7 @@ erDiagram
 - `V4__create_attachments_table.sql` — таблица `attachments` с ограничением 1 файл на заявку (`UNIQUE(request_id)`), `CHECK (size_bytes <= 5242880)` и `ON DELETE CASCADE`.
 - `V5__add_requests_status_district_created_at_index.sql` — составной индекс `idx_service_requests_status_district_created_at (status, district_id, created_at DESC)` для ускорения очереди сотрудника.
 - `V6__add_priority_and_status_history.sql` — поля `priority` / `priority_rank`, индекс `(priority_rank DESC, created_at DESC)` и таблица `request_status_history` с автозаполнением для существующих записей.
+- `V7__add_admin_role_and_single_admin_constraint.sql` — добавление роли `ADMIN` в `CHECK`-ограничение таблицы `users` и частичный уникальный индекс `uq_users_single_admin ON users (role) WHERE role = 'ADMIN'`, гарантирующий наличие строго одного администратора.
 
 ---
 

@@ -5,11 +5,11 @@ Allows citizens to report municipal issues with an optional photo and track full
 
 ## Stack
 
-- **Backend:** Java 21, Spring Boot 3.5, Spring Web, Bean Validation, Spring Data JPA, Spring Security (BCrypt + short-lived Bearer JWT), Flyway, Spring Mail, Springdoc OpenAPI/Swagger (18 endpoints), Checkstyle
-- **Database & Storage:** PostgreSQL 16 (6 tables, Flyway migrations `V1`–`V6`), private filesystem volume for JPEG/PNG attachments (≤ 5 MB)
+- **Backend:** Java 21, Spring Boot 3.5, Spring Web, Bean Validation, Spring Data JPA, Spring Security (BCrypt + short-lived Bearer JWT), Flyway, Spring Mail, Springdoc OpenAPI/Swagger (23 endpoints, including `/api/admin/users`), Checkstyle
+- **Database & Storage:** PostgreSQL 16 (6 tables, Flyway migrations `V1`–`V7` with single-admin partial unique index), private filesystem volume for JPEG/PNG attachments (≤ 5 MB)
 - **Notifications:** Asynchronous post-commit email delivery with bounded retries; local Mailpit SMTP + Web UI
-- **Frontend:** React 19, TypeScript, Vite, React Router 7, responsive accessible CSS, ESLint
-- **Tests & Delivery:** JUnit 5, MockMvc, PostgreSQL Testcontainers (38 tests across 13 classes), Docker Compose, GitHub Actions CI
+- **Frontend:** React 19, TypeScript, Vite, React Router 7 (7 routes including `/admin`), responsive accessible CSS, ESLint
+- **Tests & Delivery:** JUnit 5, MockMvc, PostgreSQL Testcontainers (42 tests across 14 classes), Docker Compose, GitHub Actions CI
 
 ## Prerequisites
 
@@ -44,12 +44,13 @@ docker compose up -d --build
 docker compose down
 ```
 
-### Demo Accounts (Local Demo Only)
+### Demo & Admin Accounts (Configured via `.env`)
 
-When `SPRING_PROFILES_ACTIVE=demo` and `DEMO_SEED_ENABLED=true` are set in `.env` together with non-empty `DEMO_*_PASSWORD` variables, `DemoDataSeeder` idempotently creates local demo accounts:
-- `citizen@cityfix.local` (`CITIZEN`)
-- `employee@cityfix.local` (`EMPLOYEE`)
-- `employee2@cityfix.local` (`EMPLOYEE`)
+- Single administrator: `admin@gmail.com` (`ADMIN`), provisioned by `AdminAccountInitializer` when `ADMIN_PASSWORD` is set in `.env`.
+- Demo accounts (when `SPRING_PROFILES_ACTIVE=demo` and `DEMO_SEED_ENABLED=true` with non-empty `DEMO_*_PASSWORD` variables):
+  - `citizen@cityfix.local` (`CITIZEN`)
+  - `employee@cityfix.local` (`EMPLOYEE`)
+  - `employee2@cityfix.local` (`EMPLOYEE`)
 
 No production credentials or hardcoded demo passwords are committed to source control.
 
@@ -80,7 +81,7 @@ Frontend dev server runs at `http://localhost:5173` and proxies `/api` to `http:
 
 ## Build, Lint & Test Commands
 
-Backend (Checkstyle + unit + PostgreSQL Testcontainers integration tests — 38 tests):
+Backend (Checkstyle + unit + PostgreSQL Testcontainers integration tests — 42 tests):
 
 ```powershell
 cd backend
@@ -121,8 +122,8 @@ See [project-docs/05-evidence/PERFORMANCE_BENCHMARK.md](project-docs/05-evidence
 - ADRs: [ADR-001](project-docs/03-adr/ADR-001-modular-monolith.md), [ADR-002](project-docs/03-adr/ADR-002-postgresql-flyway.md), [ADR-003](project-docs/03-adr/ADR-003-async-email-mailpit.md)
 - API Reference & OpenAPI 3 snapshot: [API_REFERENCE.md](project-docs/04-api-and-database/API_REFERENCE.md), [openapi.json](project-docs/04-api-and-database/openapi.json)
 - Engineering Evidence: [TEST_AND_CI_REPORT.md](project-docs/05-evidence/TEST_AND_CI_REPORT.md), [SECURITY_AND_A11Y_REVIEW.md](project-docs/05-evidence/SECURITY_AND_A11Y_REVIEW.md), [PERFORMANCE_BENCHMARK.md](project-docs/05-evidence/PERFORMANCE_BENCHMARK.md), [DEPLOYMENT_AND_DEMO_GUIDE.md](project-docs/05-evidence/DEPLOYMENT_AND_DEMO_GUIDE.md)
-- Technical Report (Word): [project-docs/06-technical-report.docx](project-docs/06-technical-report.docx)
-- Defense Presentation & Q&A: [CityFix-Presentation.pptx](project-docs/07-defense/CityFix-Presentation.pptx), [PRESENTATION_SLIDES.md](project-docs/07-defense/PRESENTATION_SLIDES.md), [DEFENSE_QA_CHEATSHEET.md](project-docs/07-defense/DEFENSE_QA_CHEATSHEET.md)
+- Technical Report (Word): [project-docs/CityFix Technical Report.docx](project-docs/CityFix%20Technical%20Report.docx)
+- Defense Presentation & Q&A: [CityFix Presentation.pptx](project-docs/07-defense/CityFix%20Presentation.pptx), [PRESENTATION_SLIDES.md](project-docs/07-defense/PRESENTATION_SLIDES.md), [DEFENSE_QA_CHEATSHEET.md](project-docs/07-defense/DEFENSE_QA_CHEATSHEET.md)
 
 ## License & Attributions
 

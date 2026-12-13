@@ -2,7 +2,7 @@
 
 Интерактивная документация доступна при запущенном приложении по адресу `http://localhost:8080/swagger-ui.html`. Статический снимок спецификации OpenAPI 3 сохранён рядом в [openapi.json](openapi.json).
 
-## 4.1. Все 18 эндпоинтов API
+## 4.1. Все 23 эндпоинта API
 
 | № | Метод и путь | Доступ | Назначение | Основные коды ответа |
 |---|---|---|---|---|
@@ -24,6 +24,11 @@
 | 16 | `GET /api/requests/export` | `EMPLOYEE` | Выгрузка отфильтрованного списка заявок в `CSV` (`UTF-8` + BOM) | `200`, `403` |
 | 17 | `POST /api/requests/{id}/attachment` | Автор (`CITIZEN`) | Загрузка 1 фото (JPEG/PNG ≤ 5 МБ) к своей заявке в статусе `NEW` | `201`, `400`, `403`, `404`, `409` |
 | 18 | `GET /api/requests/{id}/attachment` | Владелец / `EMPLOYEE` | Авторизованное скачивание/просмотр прикреплённого фото | `200`, `403`, `404` |
+| 19 | `GET /api/admin/users` | `ADMIN` | Список пользователей с фильтрацией по роли, поиском и пагинацией | `200`, `400`, `403` |
+| 20 | `POST /api/admin/users` | `ADMIN` | Создание пользователя (`CITIZEN` или `EMPLOYEE`; второй `ADMIN` запрещён) | `201`, `400`, `403`, `409` |
+| 21 | `PUT /api/admin/users/{id}` | `ADMIN` | Обновление имени, email и роли пользователя (роль `ADMIN` защищена) | `200`, `400`, `403`, `404`, `409` |
+| 22 | `PATCH /api/admin/users/{id}/password` | `ADMIN` | Сброс/изменение пароля пользователя (минимум 8 символов, BCrypt) | `204`, `400`, `403`, `404` |
+| 23 | `DELETE /api/admin/users/{id}` | `ADMIN` | Удаление пользователя (кроме `ADMIN` и пользователей со связанными заявками) | `204`, `403`, `404`, `409` |
 
 ---
 
@@ -162,5 +167,6 @@
 - `V4` — таблица `attachments`.
 - `V5` — составной индекс `(status, district_id, created_at DESC)`.
 - `V6` — колонки `priority` / `priority_rank`, индекс по приоритету и таблица `request_status_history`.
+- `V7` — роль `ADMIN` и частичный уникальный индекс `uq_users_single_admin` (гарантия одного администратора в системе).
 
-Демо-пользователи (`citizen@cityfix.local`, `employee@cityfix.local`, `employee2@cityfix.local`) создаются только при явно включённом флаге `DEMO_SEED_ENABLED=true` с паролями из `.env` (пароли не зашиты в код).
+Единственный администратор (`admin@gmail.com`) инициализируется при старте через `AdminAccountInitializer` при заданной переменной `ADMIN_PASSWORD` в `.env`. Демо-пользователи (`citizen@cityfix.local`, `employee@cityfix.local`, `employee2@cityfix.local`) создаются/синхронизируются при включённом `DEMO_SEED_ENABLED=true` с паролями из `.env`.

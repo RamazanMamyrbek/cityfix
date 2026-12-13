@@ -4,17 +4,18 @@
 
 Проект проверяется на трёх уровнях:
 1. **Unit-тесты (JUnit 5)** — проверяют чистую бизнес-логику без поднятия БД (генерация/валидация JWT, таблица переходов статусов, детектор сигнатур JPEG/PNG, логика повторов отправки email, экранирование и защита от формул при CSV-экспорте).
-2. **Интеграционные тесты (MockMvc + PostgreSQL Testcontainers)** — поднимают реальный контейнер `postgres:16-alpine`, применяют все миграции Flyway (`V1`–`V6`) и прогоняют HTTP-запросы через полный стек Spring Security → Controller → Service → JPA → PostgreSQL. Перед каждым тестом база очищается через `TRUNCATE ... RESTART IDENTITY CASCADE` в `AbstractIntegrationTest`, поэтому тесты не зависят от порядка запуска.
+2. **Интеграционные тесты (MockMvc + PostgreSQL Testcontainers)** — поднимают реальный контейнер `postgres:16-alpine`, применяют все миграции Flyway (`V1`–`V7`) и прогоняют HTTP-запросы через полный стек Spring Security → Controller → Service → JPA → PostgreSQL. Перед каждым тестом база очищается через `TRUNCATE ... RESTART IDENTITY CASCADE` в `AbstractIntegrationTest`, поэтому тесты не зависят от порядка запуска.
 3. **Статический анализ и сборка** — Checkstyle 10.26.1 для Java (включая тестовый код), ESLint 9 и TypeScript `tsc -b` + Vite production build для фронтенда.
 
 ---
 
-## 2. Реестр автотестов (всего 38 тестов в 13 классах)
+## 2. Реестр автотестов (всего 42 теста в 14 классах)
 
 | Класс теста | Тип | Кол-во | Что проверяет |
 |---|---|---|---|
-| `CityFixApplicationIntegrationTest` | Integration | 3 | Поднятие контекста, миграции Flyway `V1`–`V6`, `/actuator/health`, справочники `/api/categories` и `/api/districts` |
+| `CityFixApplicationIntegrationTest` | Integration | 3 | Поднятие контекста, миграции Flyway `V1`–`V7`, `/actuator/health`, справочники `/api/categories` и `/api/districts` |
 | `AuthIntegrationTest` | Integration | 5 | Регистрация `CITIZEN` (включая trim пробелов в email), дубль email (`409`), невалидные данные (`400`), вход и `/api/me`, неверный пароль (`401`), запрет доступа без токена |
+| `AdminUsersIntegrationTest` | Integration | 4 | Полный CRUD пользователей единственным `ADMIN`, инвариант одного администратора в API и БД (`409` / unique index), запрет не-админам (`403`), запрет удаления пользователя со связанными заявками (`409`) |
 | `ServiceRequestCrudIntegrationTest` | Integration | 6 | Создание заявки жителем, запрет создания сотрудником (`403`), изоляция списка жителя (видит только свои), запрет чужого `GET`/`PUT`/`DELETE` (`403`), редактирование и удаление `NEW`, фильтрация по району, статусу и поиску, защита от `size > 100` и невалидного `sort` |
 | `ServiceRequestWorkflowIntegrationTest` | Integration | 6 | Взятие заявки сотрудником (`NEW → ACCEPTED`), **конкурирующее взятие двумя сотрудниками** (один `200`, второй `409`), запрет смены статуса неназначенным сотрудником (`403`), полный цикл `ACCEPTED → IN_PROGRESS → RESOLVED`, запрет перехода из `RESOLVED` (`409`), обязательный комментарий при `REJECTED` (`400` без комментария) |
 | `ServiceRequestEnhancementsIntegrationTest` | Integration | 3 | Автоматическая запись полной истории статусов (`GET /history`), агрегация статистики дашборда (`GET /stats`) и запрет для жителя (`403`), смена приоритета (`PATCH /priority`), сортировка по приоритету и CSV-экспорт (`GET /export`) |
@@ -26,7 +27,7 @@
 | `EmailNotificationServiceTest` | Unit | 2 | Повтор отправки при временном сбое SMTP и остановка после `maxAttempts` |
 | `ServiceRequestCsvExporterTest` | Unit | 2 | Корректный UTF-8 BOM, экранирование кавычек/запятых, нейтрализация опасных формул (`=`, `+`, `-`, `@`) |
 | `OpenApiConfigTest` | Unit | 1 | Наличие конфигурации Bearer JWT и метаданных OpenAPI |
-| **ИТОГО** | **7 Integration + 6 Unit** | **38** | **0 ошибок, 0 пропусков** |
+| **ИТОГО** | **8 Integration + 6 Unit** | **42** | **Checkstyle 0, ESLint 0, 0 ошибок** |
 
 ---
 
@@ -35,7 +36,7 @@
 ### Локальный прогон
 - **Backend:** `.\mvnw.cmd verify -DrunOrder=reversealphabetical`
   - Checkstyle (`maven-checkstyle-plugin:3.6.0`): **0 нарушений**
-  - Тесты: **Tests run: 38, Failures: 0, Errors: 0, Skipped: 0**
+  - Тесты: **Tests run: 42, Failures: 0, Errors: 0, Skipped: 0** (требуется запущенный Docker для Testcontainers)
 - **Frontend:** `npm run lint` и `npm run build`
   - ESLint 9: **0 ошибок, 0 предупреждений**
   - TypeScript (`tsc -b`) + Vite build: **успешно**
