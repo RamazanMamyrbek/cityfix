@@ -1,4 +1,5 @@
 import type {
+  AdminUserListParams,
   ApiErrorBody,
   CatalogItem,
   LoginResponse,
@@ -6,6 +7,7 @@ import type {
   RequestListParams,
   RequestPriority,
   RequestStatus,
+  Role,
   ServiceRequestItem,
   StaffDashboardStats,
   StatusHistoryItem,
@@ -277,5 +279,66 @@ export const apiClient = {
       throw await parseError(response);
     }
     return response.blob();
+  },
+
+  listAdminUsers(token: string, params: AdminUserListParams) {
+    const query = new URLSearchParams();
+    query.set('page', String(params.page ?? 0));
+    query.set('size', String(params.size ?? 20));
+    if (params.role) {
+      query.set('role', params.role);
+    }
+    if (params.search && params.search.trim()) {
+      query.set('search', params.search.trim());
+    }
+    return apiFetch<PageResponse<UserProfile>>(
+      `/api/admin/users?${query.toString()}`,
+      { method: 'GET' },
+      token,
+    );
+  },
+
+  createAdminUser(
+    token: string,
+    payload: { name: string; email: string; password: string; role: Exclude<Role, 'ADMIN'> },
+  ) {
+    return apiFetch<UserProfile>(
+      '/api/admin/users',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      token,
+    );
+  },
+
+  updateAdminUser(
+    token: string,
+    id: number,
+    payload: { name: string; email: string; role: Exclude<Role, 'ADMIN'> },
+  ) {
+    return apiFetch<UserProfile>(
+      `/api/admin/users/${id}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      },
+      token,
+    );
+  },
+
+  resetAdminUserPassword(token: string, id: number, newPassword: string) {
+    return apiFetch<void>(
+      `/api/admin/users/${id}/password`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ newPassword }),
+      },
+      token,
+    );
+  },
+
+  deleteAdminUser(token: string, id: number) {
+    return apiFetch<void>(`/api/admin/users/${id}`, { method: 'DELETE' }, token);
   },
 };

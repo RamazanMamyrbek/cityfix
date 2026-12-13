@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { AdminUsersPage } from './pages/AdminUsersPage';
 import { LoginPage } from './pages/LoginPage';
 import { NewRequestPage } from './pages/NewRequestPage';
 import { RegisterPage } from './pages/RegisterPage';
@@ -13,6 +14,9 @@ function HomeRedirect() {
   const { isAuthenticated, user } = useAuth();
   if (!isAuthenticated || !user) {
     return <Navigate to="/login" replace />;
+  }
+  if (user.role === 'ADMIN') {
+    return <Navigate to="/admin" replace />;
   }
   return <Navigate to={user.role === 'EMPLOYEE' ? '/staff' : '/requests'} replace />;
 }
@@ -55,6 +59,14 @@ export function App() {
               element={
                 <ProtectedRoute allowedRoles={['EMPLOYEE']}>
                   <StaffQueuePage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin"
+              element={
+                <ProtectedRoute allowedRoles={['ADMIN']}>
+                  <AdminUsersPage />
                 </ProtectedRoute>
               }
             />

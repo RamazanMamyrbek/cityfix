@@ -785,3 +785,47 @@ textarea:focus-visible,
 .timeline-comment {
   margin: 0.45rem 0 0;
 }
+
+.admin-panel-card {
+  margin-block-end: 1.25rem;
+}
+
+.admin-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem 1rem;
+}
+
+.role-badge {
+  display: inline-block;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.role-badge--admin {
+  background: #ede9fe;
+  color: #5b21b6;
+  border-color: #c4b5fd;
+}
+
+.role-badge--employee {
+  background: var(--info-bg);
+  color: var(--info);
+  border-color: #b2ddff;
+}
+
+.role-badge--citizen {
+  background: #f2f4f7;
+  color: #344054;
+  border-color: #d0d5dd;
+}
+
+.admin-locked-note {
+  font-size: 0.82rem;
+  color: var(--muted);
+  align-self: center;
+}

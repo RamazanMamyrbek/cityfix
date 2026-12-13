@@ -129,6 +129,9 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
             String sort,
             AuthenticatedUser currentUser
     ) {
+        if (!currentUser.isCitizen() && !currentUser.isEmployee()) {
+            throw new ForbiddenException("Only citizens and employees can list service requests");
+        }
         Pageable pageable = buildPageable(page, size, sort);
         Specification<ServiceRequest> spec = buildSpecification(criteria, currentUser);
         Page<ServiceRequest> pageResult = serviceRequestRepository.findAll(spec, pageable);

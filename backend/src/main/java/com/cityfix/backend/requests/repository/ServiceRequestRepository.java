@@ -22,6 +22,8 @@ public interface ServiceRequestRepository
     @EntityGraph(attributePaths = {"citizen", "employee", "category", "district"})
     Optional<ServiceRequest> findWithDetailsById(Long id);
 
+    boolean existsByCitizenIdOrEmployeeId(Long citizenId, Long employeeId);
+
     @Query("select r.status as status, count(r.id) as total from ServiceRequest r group by r.status")
     List<StatusCountProjection> countGroupedByStatus();
 

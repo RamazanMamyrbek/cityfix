@@ -1,4 +1,4 @@
-export type Role = 'CITIZEN' | 'EMPLOYEE';
+export type Role = 'CITIZEN' | 'EMPLOYEE' | 'ADMIN';
 
 export type RequestStatus = 'NEW' | 'ACCEPTED' | 'IN_PROGRESS' | 'RESOLVED' | 'REJECTED';
 
@@ -99,5 +99,12 @@ export interface RequestListParams {
   priority?: RequestPriority | '';
   districtId?: number | '';
   categoryId?: number | '';
+  search?: string;
+}
+
+export interface AdminUserListParams {
+  page?: number;
+  size?: number;
+  role?: Role | '';
   search?: string;
 }

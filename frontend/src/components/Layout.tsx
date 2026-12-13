@@ -10,6 +10,23 @@ export function Layout() {
     navigate('/login');
   };
 
+  const getHomePath = () => {
+    if (!isAuthenticated || !user) {
+      return '/login';
+    }
+    if (user.role === 'ADMIN') {
+      return '/admin';
+    }
+    return user.role === 'EMPLOYEE' ? '/staff' : '/requests';
+  };
+
+  const getRoleLabel = () => {
+    if (user?.role === 'ADMIN') {
+      return 'Администратор';
+    }
+    return user?.role === 'EMPLOYEE' ? 'Сотрудник' : 'Житель';
+  };
+
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main-content">
@@ -18,10 +35,7 @@ export function Layout() {
 
       <header className="site-header">
         <div className="header-inner">
-          <Link
-            className="site-brand"
-            to={isAuthenticated ? (user?.role === 'EMPLOYEE' ? '/staff' : '/requests') : '/login'}
-          >
+          <Link className="site-brand" to={getHomePath()}>
             CityFix
           </Link>
 
@@ -68,13 +82,21 @@ export function Layout() {
                   </NavLink>
                 </li>
               )}
+
+              {isAuthenticated && user?.role === 'ADMIN' && (
+                <li>
+                  <NavLink to="/admin" className="nav-link">
+                    Пользователи
+                  </NavLink>
+                </li>
+              )}
             </ul>
           </nav>
 
           {isAuthenticated && user && (
             <div className="user-controls">
               <span className="user-pill">
-                {user.name} ({user.role === 'EMPLOYEE' ? 'Сотрудник' : 'Житель'})
+                {user.name} ({getRoleLabel()})
               </span>
               <button type="button" className="btn btn--secondary btn--small" onClick={handleLogout}>
                 Выход

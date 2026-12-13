@@ -9,4 +9,6 @@ public interface RequestStatusHistoryRepository extends JpaRepository<RequestSta
 
     @EntityGraph(attributePaths = {"changedBy"})
     List<RequestStatusHistory> findByRequestIdOrderByCreatedAtAscIdAsc(Long requestId);
+
+    boolean existsByChangedById(Long changedById);
 }

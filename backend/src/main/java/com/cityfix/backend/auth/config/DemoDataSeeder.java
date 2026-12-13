@@ -3,6 +3,7 @@ package com.cityfix.backend.auth.config;
 import com.cityfix.backend.users.entity.Role;
 import com.cityfix.backend.users.entity.User;
 import com.cityfix.backend.users.repository.UserRepository;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -44,17 +45,24 @@ public class DemoDataSeeder implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        seedUser("Demo Citizen", "citizen@cityfix.local", citizenPassword, Role.CITIZEN);
-        seedUser("Demo Employee", "employee@cityfix.local", employeePassword, Role.EMPLOYEE);
-        seedUser("Second Employee", "employee2@cityfix.local", employee2Password, Role.EMPLOYEE);
+        seedOrSyncUser("Demo Citizen", "citizen@cityfix.local", citizenPassword, Role.CITIZEN);
+        seedOrSyncUser("Demo Employee", "employee@cityfix.local", employeePassword, Role.EMPLOYEE);
+        seedOrSyncUser("Second Employee", "employee2@cityfix.local", employee2Password, Role.EMPLOYEE);
     }
 
-    private void seedUser(String name, String email, String rawPassword, Role role) {
+    private void seedOrSyncUser(String name, String email, String rawPassword, Role role) {
         if (rawPassword == null || rawPassword.isBlank()) {
             LOG.warn("Skipping demo account {} because password environment variable is not set", email);
             return;
         }
-        if (userRepository.existsByEmail(email)) {
+        Optional<User> existing = userRepository.findByEmail(email);
+        if (existing.isPresent()) {
+            User user = existing.get();
+            if (!passwordEncoder.matches(rawPassword, user.getPasswordHash())) {
+                user.setPasswordHash(passwordEncoder.encode(rawPassword));
+                userRepository.save(user);
+                LOG.info("Updated password for demo account {}", email);
+            }
             return;
         }
         userRepository.save(new User(name, email, passwordEncoder.encode(rawPassword), role));

@@ -45,7 +45,8 @@ export function LoginPage() {
     setSubmitting(true);
     try {
       const profile = await login(email.trim(), password);
-      navigate(profile.role === 'EMPLOYEE' ? '/staff' : '/requests', { replace: true });
+      const target = profile.role === 'ADMIN' ? '/admin' : profile.role === 'EMPLOYEE' ? '/staff' : '/requests';
+      navigate(target, { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
